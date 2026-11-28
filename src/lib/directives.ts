@@ -49,7 +49,7 @@ export const DIRECTIVES: DirectiveInfo[] = (
     ['GamakaPrefs', 'GamakaPrefs: 10', 'Gamaka text size and colour', 'look'],
     ['LanguageFont', 'LanguageFont: All,Sans', 'Serif, Sans, Rounded, Handwritten…', 'script'],
     ['Title', 'Title: ""', 'File name and print header', 'song'],
-    ['SongBreak', 'SongBreak', 'Blank line, then a fresh tala cycle', 'layout'],
+    ['SongBreak', 'SongBreak', 'A gap you can size, then a fresh tala cycle', 'layout'],
     ['LineBreak', 'LineBreak', 'New line; the tala keeps counting', 'layout'],
     ['Pagebreak', 'Pagebreak', 'New page when printing', 'layout'],
     ['Orientation', 'Orientation: Portrait,15mm', 'Portrait or landscape, and margins', 'layout'],

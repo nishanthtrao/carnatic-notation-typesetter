@@ -16,10 +16,10 @@ const PREFS = ['SwaraPrefs', 'LyricPrefs', 'HeadingPrefs', 'GamakaPrefs'] as con
 type PrefsName = (typeof PREFS)[number];
 export type FormName =
   | 'Tala' | 'Gati' | 'Layout' | 'DefaultSpeed' | 'Language' | 'LanguageFont' | 'Heading' | 'Section' | 'Text'
-  | 'SpeedMarks' | 'PhraseEnds' | 'Title' | 'Orientation' | 'Spacing' | 'Grouping' | 'AvartanamsPerLine' | 'SongInfo' | 'Scale' | PrefsName;
+  | 'SpeedMarks' | 'PhraseEnds' | 'Title' | 'Orientation' | 'Spacing' | 'Grouping' | 'AvartanamsPerLine' | 'SongInfo' | 'SongBreak' | 'Scale' | PrefsName;
 export const FORM_NAMES: FormName[] = [
   'Tala', 'Gati', 'Layout', 'DefaultSpeed', 'Language', 'LanguageFont', 'Heading', 'Section', 'Text',
-  'SpeedMarks', 'PhraseEnds', 'Title', 'Orientation', 'Spacing', 'Grouping', 'AvartanamsPerLine', 'SongInfo', 'Scale', ...PREFS,
+  'SpeedMarks', 'PhraseEnds', 'Title', 'Orientation', 'Spacing', 'Grouping', 'AvartanamsPerLine', 'SongInfo', 'SongBreak', 'Scale', ...PREFS,
 ];
 
 /** Raga, Arohana and Avarohana lines are edited together in the Scale form. */
@@ -207,6 +207,7 @@ function DirectiveForm({ name, value, onClose, onApply }: { name: FormName; valu
         hint="How much room there is between swaras, between lyric syllables and around the bars. Applies from the next swara line. For something in between, type a percentage instead, such as Spacing: 85." onClose={onClose} onApply={onApply} footer={footer} />
     );
   }
+  if (name === 'SongBreak') return <SongBreakForm value={value} onClose={onClose} onApply={onApply} footer={footer} />;
   if (name === 'PhraseEnds') return <PhraseEndsForm value={value} onClose={onClose} onApply={onApply} footer={footer} />;
   if (name === 'Title') return <TitleForm value={value} onClose={onClose} onApply={onApply} footer={footer} />;
   if ((PREFS as readonly string[]).includes(name)) return <PrefsForm name={name as PrefsName} value={value} onClose={onClose} onApply={onApply} footer={footer} />;
@@ -268,6 +269,28 @@ function PhraseEndsForm({ value, onClose, onApply, footer }: FormProps) {
         </Field>
       </div>
       <p className="hint">A phrase end is a hyphen after a swara (<code>p-</code>), e.g. where to breathe. A phrase end leaves 5 pixels of space and splits a speed line unless you set another amount; 0 means no space, and 0.45 inches is a good start for manual-mode layouts.</p>
+    </Modal>
+  );
+}
+
+function SongBreakForm({ value, onClose, onApply, footer }: FormProps) {
+  const now = value.trim().match(/^(\d+(?:\.\d+)?)\s*(px|mm|cm|in)?$/i);
+  const [gap, setGap] = useState(now ? now[1] : '');
+  const [unit, setUnit] = useState(now && now[2] ? now[2].toLowerCase() : 'px');
+  const ok = !gap.trim() || /^\d+(\.\d+)?$/.test(gap.trim());
+  const apply = () => ok && onApply('SongBreak' + (gap.trim() ? ': ' + gap.trim() + (unit === 'px' ? '' : unit) : ''));
+  return (
+    <Modal title="Song break" open onClose={onClose} footer={footer(apply)}>
+      <div className="form-grid">
+        <Field id="a-sb-gap" label="Gap">
+          <div className="inline-fields">
+            <input id="a-sb-gap" type="number" min="0" step="any" inputMode="decimal" placeholder="Default: 24" value={gap} onChange={(e) => setGap(e.target.value)} aria-invalid={!ok} />
+            <Select id="a-sb-unit" value={unit} onChange={setUnit} options={[['px', 'pixels'], ['mm', 'mm'], ['cm', 'cm'], ['in', 'inches']]} />
+          </div>
+        </Field>
+      </div>
+      <p className="hint">Ends the line, leaves a gap and starts the tala cycle again, so the parts of a song stand apart. The gap is there before a heading too.</p>
+      <p className="hint">Leave the gap empty for the usual 24 pixels, about one blank line. You can also type it straight into the editor, such as <code>SongBreak: 40</code> or <code>SongBreak: 10mm</code>.</p>
     </Modal>
   );
 }
