@@ -285,10 +285,12 @@
 }
 .cm-oct i {
   display: block;
-  width: 0.2em;
-  height: 0.2em;
+  /* a 0.2em dot drawn as a border, not a background: browsers drop backgrounds
+     when printing (unless "Background graphics" is ticked), but always print borders */
+  width: 0;
+  height: 0;
+  border: 0.1em solid currentColor;
   border-radius: 50%;
-  background: currentColor;
 }
 .cm-bar {
   top: 0.75em;
