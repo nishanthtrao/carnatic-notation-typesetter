@@ -49,3 +49,9 @@ test('Assist opens the scale form on raga and scale lines', () => {
   expect(formFor('Composer')).toBeNull();
   expect(assistModeFor('Tala: Adi')).toMatchObject({ name: 'Tala' });
 });
+
+test('a SongBreak line opens its form, with or without a size', () => {
+  expect(formFor('SongBreak')).toBe('SongBreak');
+  expect(assistModeFor('SongBreak')).toMatchObject({ kind: 'form', name: 'SongBreak', value: '' });
+  expect(assistModeFor('SongBreak: 10mm')).toMatchObject({ kind: 'form', name: 'SongBreak', value: '10mm' });
+});
