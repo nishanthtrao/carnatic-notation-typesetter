@@ -103,7 +103,7 @@
     <div class="note"><b>For the best results:</b> photograph in daylight, flat and square-on, one page per photo, filling the frame. Crop away anything that isn't notation. Dots above and below swaras and the lines marking faster passages are the easiest things to lose, so check those first. Lyrics written in Indian scripts are converted to the roman transliteration this typesetter uses, so you can still switch the display language afterwards.</div>
 
     <h2 id="basics">Input basics</h2>
-    <p>Each line holds one <b>directive</b>: a name, a colon and a value. Names are case-insensitive and spaces around the colon don't matter. A few directives (<code>SmartLyricMode</code>, <code>SongBreak</code>, <code>LineBreak</code>, <code>Pagebreak</code>) have no value. Blank lines are ignored.</p>
+    <p>Each line holds one <b>directive</b>: a name, a colon and a value. Names are case-insensitive and spaces around the colon don't matter. A few directives (<code>SmartLyricMode</code>, <code>LineBreak</code>, <code>Pagebreak</code>) have no value, and <code>SongBreak</code> needs one only to change the size of its gap. Blank lines are ignored.</p>
     <p><b>Comments.</b> A line starting with <code>#</code>, <code>%</code> or <code>//</code> is a comment. To comment out several lines at once, wrap them in <code>&lt;!--</code> and <code>--&gt;</code>, as in HTML; this can span any number of lines. <span class="ext">new</span> In the editor, <b>Ctrl+/</b> (<b>⌘/</b> on a Mac) comments or uncomments the selected lines. A comment can't follow other text on the same line, because <code>#</code> is also used in ordinary text such as <code>caraNam #5</code>.</p>
     <pre class="ex"># Pallavi only for now
 Tala: Adi
@@ -229,7 +229,7 @@ L: pa ti nu tA pti ma ta ha ra nu rA ga rA ga rA ji ta ka tA sA _ ra hi ta</pre>
     <p><code>LineBreak</code> and <code>SongBreak</code> work in every mode, not only the manual ones <span class="ext">new</span>:</p>
     <ul>
       <li><code>LineBreak</code> starts a new line where it is written, and the tala keeps counting. In the middle of an avartanam, the next line finishes that avartanam; after that, lines hold <code>AvartanamsPerLine</code> cycles again.</li>
-      <li><code>SongBreak</code> ends the line, leaves a full blank line, and starts the tala afresh, so there is no need for an empty <code>Heading: ""</code> to separate parts. The gap is there before a heading too; write <code>SongBreak</code> twice or more for a bigger gap.</li>
+      <li><code>SongBreak</code> ends the line, leaves a full blank line, and starts the tala afresh, so there is no need for an empty <code>Heading: ""</code> to separate parts. The gap is there before a heading too. To choose its size, add a number: <code>SongBreak: 40</code> leaves 40 pixels (the usual gap is 24), and <code>SongBreak: 10mm</code> or <code>0.5in</code> work too <span class="ext">new</span>. Writing <code>SongBreak</code> twice or more also gives a bigger gap.</li>
     </ul>
     <p>A heading always ends the current notation line too.</p>
 
