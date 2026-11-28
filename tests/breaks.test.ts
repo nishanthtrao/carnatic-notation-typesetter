@@ -1,5 +1,6 @@
+// @vitest-environment jsdom
 import { describe, expect, test } from 'vitest';
-import { parse } from '../src/engine';
+import { parse, render } from '../src/engine';
 
 const HEAD = 'Tala: Adi\nDefaultSpeed: 1\n';
 const CYCLE = "S: s r g m p d n s' | s' n d p | m g r s ||";
@@ -42,5 +43,27 @@ describe('SongBreak', () => {
   });
   test('starts the tala afresh', () => {
     expect(rowSwaras(["S: s r g m p d n s' |", 'SongBreak', CYCLE].join('\n'))).toEqual([8, 16]);
+  });
+});
+
+describe('SongBreak with a size', () => {
+  const spaces = (src: string) => parse(HEAD + src).blocks.filter((b) => b.type === 'space');
+  test('without a number the usual gap, with one the size in px', () => {
+    expect(spaces([CYCLE, 'SongBreak', CYCLE].join('\n'))).toEqual([{ type: 'space', songBreak: true }]);
+    expect(spaces([CYCLE, 'SongBreak: 40', CYCLE].join('\n'))).toEqual([{ type: 'space', songBreak: true, size: 40 }]);
+  });
+  test('mm and in are turned into px; each SongBreak keeps its own size', () => {
+    const s = spaces([CYCLE, 'SongBreak: 10mm', 'SongBreak: 0.5in', 'SongBreak', 'Heading: "x"'].join('\n')) as { size?: number }[];
+    expect(s.map((b) => b.size && Math.round(b.size))).toEqual([38, 48, undefined]);
+  });
+  test('a bad size warns and falls back to the usual gap', () => {
+    const doc = parse(HEAD + [CYCLE, 'SongBreak: lots', CYCLE].join('\n'));
+    expect(doc.blocks.filter((b) => b.type === 'space')).toEqual([{ type: 'space', songBreak: true }]);
+    expect(doc.warnings.some((w) => /SongBreak/.test(w.message))).toBe(true);
+  });
+  test('the size is drawn as a height in em, so it scales with the sheet', () => {
+    const el = document.createElement('div');
+    render(parse(HEAD + [CYCLE, 'SongBreak: 40', CYCLE].join('\n')), el);
+    expect((el.querySelector('.cm-break') as HTMLElement).style.height).toBe('2.5em');
   });
 });

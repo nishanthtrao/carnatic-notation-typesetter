@@ -29,7 +29,7 @@ const TIPS: Record<string, string> = {
   Layout: 'The usual speed and spacing for the kind of song: krithi, varnam or gitam. Add ,compact or ,fullwidth.',
   Spacing: 'Room between the swaras from here on: Tight, Normal, Wide, or a percentage from 40 to 250.',
   Grouping: 'On leaves small gaps between the beats inside a bar (useful for capu talas, gitams and varnams); Off closes them.',
-  SongBreak: 'Ends the line, leaves a full blank line and starts the tala cycle again. Write it twice for a bigger gap.',
+  SongBreak: 'Ends the line, leaves a blank gap and starts the tala cycle again. Add a number for the size of the gap: SongBreak: 40 (pixels; usual 24) or SongBreak: 10mm.',
   LineBreak: 'Starts a new line here; the tala keeps counting. In the middle of a cycle, the next line finishes it.',
   Pagebreak: 'Starts a new page when printing.',
   Orientation: 'Portrait or Landscape, then the margins: left, top, right, bottom (right = left and bottom = top unless given). Orientation: Portrait,25.4mm',

@@ -215,8 +215,8 @@ export interface MetaItem {
 export type Block =
   | StaffBlock
   | HeadingBlock
-  /** a blank line: Heading: "" (small), or SongBreak (a full line, so the break shows) */
-  | { type: 'space'; songBreak?: boolean }
+  /** a blank line: Heading: "" (small), or SongBreak (a full line, so the break shows; size in px if given) */
+  | { type: 'space'; songBreak?: boolean; size?: number }
   | { type: 'pagebreak' }
   | MetaBlock;
 

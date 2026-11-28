@@ -66,6 +66,9 @@ const TALA_WORDS: Record<string, string> = {
 const DEFAULT_META_LAYOUT: MetaLayout = { composer: 'center', raga: 'center', ragaLines: 'lines', tala: 'center' };
 
 /** Swaras per akshara for a default speed (0–2) and gati. */
+/** CSS pixels in each unit a size can be written in */
+const PX_PER: Record<string, number> = { px: 1, mm: 96 / 25.4, cm: 96 / 2.54, in: 96 };
+
 export function perAkshara(speed: number, gati: JatiName | null): number {
   const g = (gati && GATIS[gati]) || 4;
   if (gati === 'catusra' || !gati) return Math.pow(2, speed);
@@ -222,8 +225,9 @@ export function parse(input: string): NotationDoc {
   };
 
   let seg: Segment | null = null;
-  // blank lines owed by SongBreak, drawn before whatever comes next (not at the very end, or before a page break)
-  let gaps = 0;
+  // gaps owed by SongBreak, drawn before whatever comes next (not at the very end, or before a page break);
+  // each is a size in px, or undefined for the usual gap
+  let gaps: (number | undefined)[] = [];
   let lastSwaraLine: SwaraLine | null = null;
   let metaBlock: MetaBlock | null = null;
   // "Tala: Adi,Show": the tala joins the song details, wherever they end up,
@@ -238,6 +242,11 @@ export function parse(input: string): NotationDoc {
 
   const applySpeedForLayout = () => {
     if (!st.explicitSpeed) st.speed = st.songSpeed = st.layout === 'gitam' ? 0 : 1;
+  };
+
+  const flushGaps = () => {
+    for (const size of gaps) doc.blocks.push(size === undefined ? { type: 'space', songBreak: true } : { type: 'space', songBreak: true, size });
+    gaps = [];
   };
 
   const openSeg = (): Segment => {
@@ -263,7 +272,7 @@ export function parse(input: string): NotationDoc {
       time: 0,
       groupCounter: 0,
     };
-    for (; gaps > 0; gaps--) doc.blocks.push({ type: 'space', songBreak: true });
+    flushGaps();
     doc.blocks.push(seg);
     metaBlock = null;
     return seg;
@@ -286,8 +295,8 @@ export function parse(input: string): NotationDoc {
 
   const pushBlock = (b: Block) => {
     closeSeg();
-    if (b.type !== 'pagebreak') for (; gaps > 0; gaps--) doc.blocks.push({ type: 'space', songBreak: true });
-    gaps = 0;
+    if (b.type !== 'pagebreak') flushGaps();
+    gaps = [];
     doc.blocks.push(b);
     if (b.type !== 'meta') metaBlock = null;
   };
@@ -633,7 +642,14 @@ export function parse(input: string): NotationDoc {
       case 'songbreak': {
         // ends the line, starts the tala afresh, and leaves a blank line before what follows,
         // a heading included; each further SongBreak adds another. Nothing before the first content.
-        if (doc.blocks.length) gaps++;
+        // SongBreak: 40 sets the gap in px (or 10mm, 0.5in); without a number it is the usual 24px (.cm-space.cm-break).
+        let size: number | undefined;
+        if (value.trim()) {
+          const m = value.trim().match(/^(\d+(?:\.\d+)?)\s*(px|mm|cm|in)?$/i);
+          if (m) size = parseFloat(m[1]) * (PX_PER[(m[2] || 'px').toLowerCase()] ?? 1);
+          else warn(no, 'SongBreak takes the size of the gap, e.g. SongBreak: 40 (pixels) or SongBreak: 10mm');
+        }
+        if (doc.blocks.length) gaps.push(size);
         closeSeg();
         break;
       }

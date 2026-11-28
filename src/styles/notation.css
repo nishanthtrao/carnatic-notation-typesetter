@@ -68,7 +68,8 @@
 .cm-space {
   height: 0.6em;
 }
-/* SongBreak: a full blank line, so the parts of a song are clearly apart */
+/* SongBreak: a full blank line (24px of 16px text), so the parts of a song are clearly apart;
+   SongBreak: <size> sets the height inline instead */
 .cm-space.cm-break {
   height: 1.5em;
 }
