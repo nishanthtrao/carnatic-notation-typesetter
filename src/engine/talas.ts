@@ -59,6 +59,7 @@ const SPECIAL: Record<string, Special> = {
   adi: { name: 'Adi', segments: [4, 2, 2] },
   tisraadi: { name: 'Adi (Tisra Gati)', segments: [4, 2, 2], gati: 'tisra' },
   adi2kalai: { name: 'Adi (2 Kalai)', segments: [8, 4, 4] },
+  tisracapu: { name: 'Tisra Capu', segments: [0.5, 1], innerBars: false, perRow: 4 },
   rupakacapu: { name: 'Rupaka Capu', segments: [1, 1, 1], innerBars: false, perRow: 2 },
   khandacapu: { name: 'Khanda Capu', segments: [1, 1.5], innerBars: false, perRow: 4 },
   khandacapu2: { name: 'Khanda Capu', segments: [1, 1.5], innerBars: false, perRow: 2 },
@@ -70,6 +71,7 @@ const SPECIAL_ALIASES: Record<string, string[]> = {
   adi: ['adi', 'aadi', 'adhi'],
   tisraadi: ['tisraadi', 'tisragatiadi', 'thisraadi'],
   adi2kalai: ['adi2kalai', 'adi2kalaai', 'adidvikalai'],
+  tisracapu: ['tisracapu', 'tisrachapu', 'trisracapu', 'trisrachapu', 'thisrachapu'],
   rupakacapu: ['rupakacapu', 'roopakacapu', 'rupakachapu', 'roopakachapu', 'rupakacaapu'],
   khandacapu: ['khandacapu', 'khandachapu', 'kandachapu', 'khandacaapu'],
   khandacapu2: ['khandacapu2', 'khandachapu2'],
@@ -120,6 +122,12 @@ export function parseTala(spec: string): Tala | TalaError {
   const opts = parts.slice(1).map((o) => fold(o).replace(/\s+/g, ''));
   const inlineMarkers = opts.includes('inlinetalamarkers') || opts.includes('inline');
   const wantsManual = opts.includes('manual');
+  // ",Nadai Tisra" (or Gati Tisra, Tisra Nadai, or just Tisra): the nadai the song is in
+  let nadai: JatiName | null = null;
+  for (const o of opts) {
+    const w = o.replace(/^(nadai|nade|nada|gati)/, '').replace(/(nadai|nade|nada|gati)$/, '');
+    if (jatiLookup[w]) nadai = jatiLookup[w];
+  }
   const main = parts[0];
 
   if (/^manual$/i.test(main)) return finish({ name: 'Manual', segments: null, manual: 2, inlineMarkers });
@@ -161,6 +169,10 @@ export function parseTala(spec: string): Tala | TalaError {
   }
   t.manual = wantsManual ? 1 : 0;
   t.inlineMarkers = inlineMarkers;
+  if (nadai) {
+    t.gati = nadai;
+    if (nadai !== 'catusra' && !/gati\)$/i.test(t.name)) t.name += ' (' + cap(nadai) + ' Gati)';
+  }
   return finish(t);
 }
 
@@ -180,6 +192,8 @@ export function listTalas(): TalaChoice[] {
     ['MisraCapu', 'Misra capu'],
     ['KhandaCapu', 'Khanda capu'],
     ['KhandaCapu2', 'Khanda capu (2 per row)'],
+    ['TisraCapu', 'Tisra capu'],
+    ['SankirnaCapu', 'Sankirna capu'],
     ['Dhruva2', 'Dhruva over 2 rows'],
   ].map(([spec, label]) => ({ spec, label }));
   for (const s of Object.keys(SULADI) as SuladiKey[]) {

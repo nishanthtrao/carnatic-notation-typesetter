@@ -194,7 +194,7 @@ Tala: Tala_Name,Show</pre>
       <tr><th>Tala</th><th>Write</th></tr>
       <tr><td>Adi</td><td><code>Adi</code>, <code>Tisra_Adi</code> (tiśra gati), <code>Adi2Kalai</code></td></tr>
       <tr><td>Rupaka</td><td><code>Rupaka</code> or <code>Roopaka</code> (catuśra jāti), <code>Tisra_Rupaka</code>, <code>Khanda_Rupaka</code>, <code>Misra_Rupaka</code>, <code>Sankirna_Rupaka</code></td></tr>
-      <tr><td>Cāpu talas</td><td><code>MisraCapu</code>, <code>KhandaCapu</code> (4 avartanams per line), <code>KhandaCapu2</code> (2 per line), <code>RupakaCapu</code></td></tr>
+      <tr><td>Cāpu talas</td><td><code>MisraCapu</code>, <code>KhandaCapu</code> (4 avartanams per line), <code>KhandaCapu2</code> (2 per line), <code>RupakaCapu</code>, <code>TisraCapu</code> <span class="ext">new</span>, <code>SankirnaCapu</code></td></tr>
       <tr><td>Dhruva</td><td><code>Dhruva</code>, <code>Dhruva2</code> (one avartanam over two lines), <code>Tisra_Dhruva</code>, <code>Catusra_Dhruva</code>, <code>Khanda_Dhruva</code>, <code>Misra_Dhruva</code>, <code>Sankirna_Dhruva</code></td></tr>
       <tr><td>Matya</td><td><code>Matya</code> and <code>&lt;Jati&gt;_Matya</code></td></tr>
       <tr><td>Jhampa</td><td><code>Jhampa</code> (miśra jāti) and <code>&lt;Jati&gt;_Jhampa</code></td></tr>
@@ -202,6 +202,7 @@ Tala: Tala_Name,Show</pre>
       <tr><td>Ata</td><td><code>Ata</code> (khaṇḍa jāti) and <code>&lt;Jati&gt;_Ata</code></td></tr>
       <tr><td>Eka</td><td><code>Eka</code> (catuśra jāti) and <code>&lt;Jati&gt;_Eka</code></td></tr>
     </table>
+    <p><b>Nadai</b> <span class="ext">new</span>: add the nadai (gati) after the tala to set it for the whole song, e.g. <code>Tala: Adi,Nadai Tisra</code> or <code>Tala: Khanda_Ata,Nadai Misra</code>; <code>Gati Tisra</code> works too. With <code>Show</code>, the song details read “Adi (Tisra Gati)”, written ನಡೆ in Kannada, நடை in Tamil and നട in Malayalam. To change the nadai partway through a song, use a <code>Gati</code> line. In Assist, the Tala form has the common talas, the seven sūḷādi talas with a choice of jāti, the five cāpu talas and the nadai in one place.</p>
     <p><b>Avartanams per line</b> <span class="ext">new</span>: <code>AvartanamsPerLine: 1</code> sets how many avartanams go on a line before a new one starts, from 1 to 8. Without it each tala has its usual number: one for most talas, two for <code>RupakaCapu</code> and <code>MisraCapu</code>, four for <code>KhandaCapu</code>. Put it after the <code>Tala</code> line; it applies from the next swara line and stays until you change it, and <code>AvartanamsPerLine: Default</code> goes back to the tala's usual number. It has no effect with <code>Manual</code> line breaks, or with <code>Dhruva2</code>, which always spreads one avartanam over two lines.</p>
     <pre class="ex">Tala: RupakaCapu
 DefaultSpeed: 2

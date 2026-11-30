@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { RagaPicker } from './RagaPicker';
 import type { Raga } from '../lib/ragas';
 import { Modal } from '../components/Modal';
-import { FONT_STYLES, normaliseLang, parse, parseFontStyle, parseGati, parseHeading, parseMargin, parseMargins, writeMargins, DEFAULT_MARGIN, render, styleFamilies, swaraSample, SWARA_RE, transliterate, type FontStyle, type Lang } from '../engine';
+import { FONT_STYLES, normaliseLang, parse, parseTala, parseFontStyle, parseGati, parseHeading, parseMargin, parseMargins, writeMargins, DEFAULT_MARGIN, render, styleFamilies, swaraSample, SWARA_RE, transliterate, type FontStyle, type Lang } from '../engine';
 import { Icon } from '../components/Icons';
-import { DIRECTIVE_GROUPS, DIRECTIVES, GROUP_ORDER, LANG_OPTIONS, LAYOUT_OPTIONS, talaOptions, type DirectiveInfo } from '../lib/directives';
+import { DIRECTIVE_GROUPS, DIRECTIVES, GROUP_ORDER, LANG_OPTIONS, LAYOUT_OPTIONS, type DirectiveInfo } from '../lib/directives';
 import { Check, Chevron, Field, Select } from './common';
 
 export type AssistMode =
@@ -525,37 +525,246 @@ function SongInfoForm({ value, onClose, onApply, footer }: FormProps) {
   );
 }
 
+type TalaTab = 'common' | 'suladi' | 'capu' | 'more';
+type JatiKey = 'tisra' | 'catusra' | 'khanda' | 'misra' | 'sankirna';
+
+const JATI_ROWS: [JatiKey, string, number][] = [
+  ['tisra', 'Tiśra', 3],
+  ['catusra', 'Catuśra', 4],
+  ['khanda', 'Khaṇḍa', 5],
+  ['misra', 'Miśra', 7],
+  ['sankirna', 'Saṅkīrṇa', 9],
+];
+const capJati = (j: string) => j.charAt(0).toUpperCase() + j.slice(1);
+
+/** The seven sūḷādi talas: spec name, label, angas, usual jati */
+const SULADI_ROWS: [string, string, string, JatiKey][] = [
+  ['Dhruva', 'Dhruva', 'laghu · drutam · laghu · laghu', 'catusra'],
+  ['Matya', 'Maṭhya', 'laghu · drutam · laghu', 'catusra'],
+  ['Rupaka', 'Rūpaka', 'drutam · laghu', 'catusra'],
+  ['Jhampa', 'Jhampa', 'laghu · anudrutam · drutam', 'misra'],
+  ['Triputa', 'Tripuṭa', 'laghu · drutam · drutam', 'tisra'],
+  ['Ata', 'Aṭa', 'laghu · laghu · drutam · drutam', 'khanda'],
+  ['Eka', 'Eka', 'laghu', 'catusra'],
+];
+
+/** [spec, title, subtitle] */
+const COMMON_ROWS: [string, string, string][] = [
+  ['Adi', 'Ādi', '8 aksharas: 4 + 2 + 2'],
+  ['RupakaCapu', 'Rūpaka', 'In the cāpu style: 2 + 2 + 2'],
+  ['KhandaCapu', 'Khaṇḍa cāpu', '5 counts: 2 + 3'],
+  ['MisraCapu', 'Miśra cāpu', '7 counts: 3 + 2 + 2'],
+];
+const CAPU_ROWS: [string, string, string][] = [
+  ['TisraCapu', 'Tiśra cāpu', '3 counts: 1 + 2'],
+  ['RupakaCapu', 'Rūpaka cāpu', '6 counts: 2 + 2 + 2'],
+  ['KhandaCapu', 'Khaṇḍa cāpu', '5 counts: 2 + 3'],
+  ['MisraCapu', 'Miśra cāpu', '7 counts: 3 + 2 + 2'],
+  ['SankirnaCapu', 'Saṅkīrṇa cāpu', '9 counts: 4 + 5'],
+];
+const MORE_ROWS: [string, string, string][] = [
+  ['Adi2Kalai', 'Ādi, 2 kaḷai', '16 aksharas, for slow songs'],
+  ['KhandaCapu2', 'Khaṇḍa cāpu, 2 per line', 'Instead of the usual 4'],
+  ['Dhruva2', 'Dhruva over two lines', 'One avartanam split in half'],
+  ['custom', 'Your own', 'Beats in each part, such as 4+2+2'],
+  ['Manual', 'No tala', 'Draw the bars yourself with | and ||'],
+];
+
+/** Work out which part of the Tala form a written tala belongs to. */
+function readTala(main: string): { tab: TalaTab; spec: string; suladi: string; jati: JatiKey; nadai: JatiKey | null; custom: string } {
+  const out = { tab: 'common' as TalaTab, spec: 'Adi', suladi: 'Triputa', jati: 'tisra' as JatiKey, nadai: null as JatiKey | null, custom: '' };
+  const t = parseTala(main || 'Adi');
+  if ('error' in t) return out;
+  if (t.manual === 2) return { ...out, tab: 'more', spec: 'Manual' };
+  if (/^\s*(custom\s*)?\d/.test(main)) return { ...out, tab: 'more', spec: 'custom', custom: t.segments?.join('+') || '' };
+  if (t.gati && t.gati !== 'catusra') out.nadai = t.gati as JatiKey;
+  const base = t.name.replace(/\s*\([^)]*Gati\)$/, '');
+  if (t.jati) {
+    const row = SULADI_ROWS.find(([n]) => base.endsWith(n));
+    if (row) return { ...out, tab: 'suladi', suladi: row[0], jati: t.jati as JatiKey };
+  }
+  if (base === 'Adi (2 Kalai)') return { ...out, tab: 'more', spec: 'Adi2Kalai' };
+  if (base === 'Dhruva' && t.rowsPerAvarta === 2) return { ...out, tab: 'more', spec: 'Dhruva2' };
+  if (base === 'Khanda Capu' && t.perRow === 2) return { ...out, tab: 'more', spec: 'KhandaCapu2' };
+  const capu = { 'Tisra Capu': 'TisraCapu', 'Rupaka Capu': 'RupakaCapu', 'Khanda Capu': 'KhandaCapu', 'Misra Capu': 'MisraCapu', 'Sankirna Capu': 'SankirnaCapu' }[base];
+  if (capu) return { ...out, tab: COMMON_ROWS.some(([s]) => s === capu) ? 'common' : 'capu', spec: capu };
+  return out;
+}
+
 function TalaForm({ value, onClose, onApply, footer }: FormProps) {
   const parts = value.split(',').map((s) => s.trim());
-  const opts = parts.slice(1).map((s) => s.toLowerCase());
-  const options = talaOptions();
-  const [tala, setTala] = useState(options.find(([v]) => v.toLowerCase() === (parts[0] || 'adi').toLowerCase())?.[0] || 'Adi');
+  const opts = parts.slice(1).map((s) => s.toLowerCase().replace(/\s+/g, ''));
+  // the tala and any nadai written after it (",Nadai Tisra")
+  const nadaiOpt = parts.slice(1).find((o) => /^(nadai|gati)?\s*(tisra|catusra|khanda|misra|sankirna)\s*(nadai|gati)?$/i.test(o));
+  const first = readTala(parts[0] + (nadaiOpt ? ',' + nadaiOpt : ''));
+  const [tab, setTab] = useState<TalaTab>(first.tab);
+  const [spec, setSpec] = useState(first.spec);
+  const [suladi, setSuladi] = useState(first.suladi);
+  const [jati, setJati] = useState<JatiKey>(first.jati);
+  const [custom, setCustom] = useState(first.custom);
+  const [nadai, setNadai] = useState<JatiKey>(first.nadai || 'catusra');
   const [manual, setManual] = useState(opts.includes('manual'));
   const [inline, setInline] = useState(opts.includes('inlinetalamarkers'));
   const [show, setShow] = useState(opts.includes('show'));
+
+  const usual = SULADI_ROWS.find(([n]) => n === suladi)![3];
+  const beats = (j: JatiKey, n: string) => {
+    const t = parseTala(capJati(j) + '_' + n);
+    return 'error' in t ? 0 : t.beats;
+  };
+  // what the chosen tab writes
+  const chosen =
+    tab === 'suladi' ? (jati === usual ? suladi : capJati(jati) + '_' + suladi) : tab === 'more' && spec === 'custom' ? custom.replace(/\s+/g, '') : spec;
+  const noTala = tab === 'more' && spec === 'Manual';
+  const customOk = !(tab === 'more' && spec === 'custom') || /^\d+(\.\d+)?(\+\d+(\.\d+)?)*$/.test(custom.replace(/\s+/g, ''));
   const apply = () => {
-    let out = 'Tala: ' + tala;
-    if (tala !== 'Manual' && manual) out += ',Manual';
-    if (inline && (manual || tala === 'Manual')) out += ',InlineTalaMarkers';
-    if (show && tala !== 'Manual') out += ',Show';
+    if (!customOk) return;
+    let out = 'Tala: ' + chosen;
+    if (!noTala && nadai !== 'catusra') out += ',Nadai ' + capJati(nadai);
+    if (!noTala && manual) out += ',Manual';
+    if (inline && (manual || noTala)) out += ',InlineTalaMarkers';
+    if (show && !noTala) out += ',Show';
     onApply(out);
   };
+  const pickSpec = (s: string) => {
+    setSpec(s);
+    if (s === 'custom') setTimeout(() => document.getElementById('a-tala-own')?.focus(), 0);
+  };
+  const rows = (list: [string, string, string][]) => (
+    <ul className="list-group" role="listbox" aria-label="Tala">
+      {list.map(([s, title, sub]) => (
+        <li key={s}>
+          <button type="button" className="list-row" role="option" aria-selected={spec === s} onClick={() => pickSpec(s)}>
+            <span className="list-text">
+              <b>{title}</b>
+              <span>{sub}</span>
+            </span>
+            {spec === s && <span className="list-tick"><Icon name="check" /></span>}
+          </button>
+          {s === 'custom' && spec === 'custom' && (
+            <div className="list-inline-field">
+              <input id="a-tala-own" type="text" inputMode="decimal" placeholder="4+2+2" value={custom} onChange={(e) => setCustom(e.target.value)} aria-label="Beats in each part" aria-invalid={!customOk} />
+            </div>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+  const TABS: [TalaTab, string][] = [['common', 'Common'], ['suladi', 'Sūḷādi'], ['capu', 'Cāpu'], ['more', 'More']];
   return (
     <Modal title="Tala" open onClose={onClose} footer={footer(apply)}>
-      <div className="form-grid">
-        <Field id="a-tala" label="Tala">
-          <Select id="a-tala" value={tala} onChange={setTala} options={options} />
-        </Field>
-        <span />
-        <div className="checks stacked">
-          <Check checked={manual} onChange={setManual}>Manual line breaks</Check>
-          <Check checked={inline} onChange={setInline}>Inline tala markers</Check>
-          <Check checked={show} onChange={setShow}>Show the tala on the page</Check>
-        </div>
+      <div className="segmented tala-tabs" role="tablist" aria-label="Kind of tala">
+        {TABS.map(([k, label]) => (
+          <button
+            key={k}
+            type="button"
+            role="tab"
+            aria-selected={tab === k}
+            onClick={() => {
+              setTab(k);
+              // keep the choice when it is listed in the new tab too, else pick its first row
+              const list = k === 'common' ? COMMON_ROWS : k === 'capu' ? CAPU_ROWS : k === 'more' ? MORE_ROWS : null;
+              if (list && !list.some(([s]) => s === spec)) setSpec(list[0][0]);
+            }}
+          >
+            {label}
+          </button>
+        ))}
       </div>
-      <p className="hint">“Show the tala on the page” adds it to the song details, under the raga and composer (see <b>SongInfo</b> for where they go).</p>
-      <p className="hint">With manual line breaks, a new notation line starts only at <code>LineBreak</code> or <code>SongBreak</code>.</p>
-      <p className="hint">To put more or fewer avartanams on a line, add an <code>AvartanamsPerLine: 1</code> line after the tala (it is next to Tala in Assist).</p>
+
+      {tab === 'common' && (
+        <section className="form-section">
+          {rows(COMMON_ROWS)}
+          <p className="list-footer">The talas most songs are in. Every avartanam is checked against the tala.</p>
+        </section>
+      )}
+      {tab === 'suladi' && (
+        <>
+          <section className="form-section">
+            <h3 className="list-head">Sapta tāla</h3>
+            <ul className="list-group" role="listbox" aria-label="Sūḷādi tala">
+              {SULADI_ROWS.map(([n, title, angas, j]) => (
+                <li key={n}>
+                  <button
+                    type="button"
+                    className="list-row"
+                    role="option"
+                    aria-selected={suladi === n}
+                    onClick={() => {
+                      setSuladi(n);
+                      setJati(j);
+                    }}
+                  >
+                    <span className="list-text">
+                      <b>{title}</b>
+                      <span>
+                        {angas} · {beats(suladi === n ? jati : j, n)} aksharas
+                      </span>
+                    </span>
+                    {suladi === n && <span className="list-tick"><Icon name="check" /></span>}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+          <section className="form-section">
+            <h3 className="list-head">Jāti — the length of the laghu</h3>
+            <div className="segmented seg-fill" role="radiogroup" aria-label="Jāti">
+              {JATI_ROWS.map(([k, label, n]) => (
+                <button key={k} type="button" role="radio" aria-checked={jati === k} onClick={() => setJati(k)}>
+                  {label}
+                  <small>{n}</small>
+                </button>
+              ))}
+            </div>
+            <p className="list-footer">
+              {JATI_ROWS.find(([k]) => k === jati)![1]} jāti {SULADI_ROWS.find(([n]) => n === suladi)![1]}: {beats(jati, suladi)} aksharas.
+              {jati === usual ? ' This is its usual jāti.' : ' Usually ' + JATI_ROWS.find(([k]) => k === usual)![1].toLowerCase() + '.'}
+            </p>
+          </section>
+        </>
+      )}
+      {tab === 'capu' && (
+        <section className="form-section">
+          {rows(CAPU_ROWS)}
+          <p className="list-footer">Cāpu talas are counted in half-aksharas, with no bars inside the avartanam.</p>
+        </section>
+      )}
+      {tab === 'more' && (
+        <section className="form-section">
+          {rows(MORE_ROWS)}
+          {!customOk && custom.trim() !== '' && <p className="list-footer form-error">Write the beats in each part with + between them, such as 4+2+2.</p>}
+        </section>
+      )}
+
+      {!noTala && (
+        <section className="form-section">
+          <h3 className="list-head">Nadai</h3>
+          <div className="segmented seg-fill" role="radiogroup" aria-label="Nadai">
+            {JATI_ROWS.map(([k, label, n]) => (
+              <button key={k} type="button" role="radio" aria-checked={nadai === k} onClick={() => setNadai(k)}>
+                {label}
+                <small>{n}</small>
+              </button>
+            ))}
+          </div>
+          <p className="list-footer">
+            How many swaras make up each beat in second speed. Catuśra (4) is usual. Also called gati; naḍe in Kannada, naḍai in Tamil, naḍa in Malayalam. To change it partway, use a
+            Gati line.
+          </p>
+        </section>
+      )}
+
+      <section className="form-section">
+        <div className="checks stacked">
+          {!noTala && <Check checked={manual} onChange={setManual}>Manual line breaks</Check>}
+          {(manual || noTala) && <Check checked={inline} onChange={setInline}>Inline tala markers</Check>}
+          {!noTala && <Check checked={show} onChange={setShow}>Show the tala on the page</Check>}
+        </div>
+        <p className="list-footer">
+          “Show the tala on the page” adds it to the song details (see <b>SongInfo</b>). With manual line breaks, a new line starts only at <code>LineBreak</code> or <code>SongBreak</code>.
+        </p>
+      </section>
     </Modal>
   );
 }
