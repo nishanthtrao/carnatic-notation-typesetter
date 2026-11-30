@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Icon } from './Icons';
 
 export type Command =
@@ -131,7 +132,9 @@ function MoreMenu({ items, onCommand }: { items: Item[]; onCommand: (c: Command)
         <Icon name="more" />
         <span className="tb-label">More</span>
       </button>
-      {open && (
+      {/* Rendered on <body>: a parent with backdrop-filter (the glass toolbar)
+          would otherwise trap this fixed-position menu inside its capsule. */}
+      {open && createPortal(
         <div
           ref={menu}
           className="menu"
@@ -155,7 +158,8 @@ function MoreMenu({ items, onCommand }: { items: Item[]; onCommand: (c: Command)
               </span>
             </button>
           ))}
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );
