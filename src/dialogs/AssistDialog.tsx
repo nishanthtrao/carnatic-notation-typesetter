@@ -563,7 +563,6 @@ const CAPU_ROWS: [string, string, string][] = [
   ['SankirnaCapu', 'Saṅkīrṇa cāpu', '9 counts: 4 + 5'],
 ];
 const MORE_ROWS: [string, string, string][] = [
-  ['Adi2Kalai', 'Ādi, 2 kaḷai', '16 aksharas, for slow songs'],
   ['KhandaCapu2', 'Khaṇḍa cāpu, 2 per line', 'Instead of the usual 4'],
   ['Dhruva2', 'Dhruva over two lines', 'One avartanam split in half'],
   ['custom', 'Your own', 'Beats in each part, such as 4+2+2'],
@@ -571,19 +570,22 @@ const MORE_ROWS: [string, string, string][] = [
 ];
 
 /** Work out which part of the Tala form a written tala belongs to. */
-function readTala(main: string): { tab: TalaTab; spec: string; suladi: string; jati: JatiKey; nadai: JatiKey | null; custom: string } {
-  const out = { tab: 'common' as TalaTab, spec: 'Adi', suladi: 'Triputa', jati: 'tisra' as JatiKey, nadai: null as JatiKey | null, custom: '' };
+/** the talas that can be set in 2 kaḷai, and what that makes them */
+const KALAI_INFO: Record<string, string> = { Adi: '16 aksharas: 8 + 4 + 4, for slow songs', RupakaCapu: '12 counts: 4 + 4 + 4' };
+
+function readTala(main: string): { tab: TalaTab; spec: string; suladi: string; jati: JatiKey; nadai: JatiKey | null; custom: string; kalai: boolean } {
+  const out = { tab: 'common' as TalaTab, spec: 'Adi', suladi: 'Triputa', jati: 'tisra' as JatiKey, nadai: null as JatiKey | null, custom: '', kalai: false };
   const t = parseTala(main || 'Adi');
   if ('error' in t) return out;
   if (t.manual === 2) return { ...out, tab: 'more', spec: 'Manual' };
   if (/^\s*(custom\s*)?\d/.test(main)) return { ...out, tab: 'more', spec: 'custom', custom: t.segments?.join('+') || '' };
   if (t.gati && t.gati !== 'catusra') out.nadai = t.gati as JatiKey;
-  const base = t.name.replace(/\s*\([^)]*Gati\)$/, '');
+  out.kalai = /2 Kalai/.test(t.name);
+  const base = t.name.replace(/\s*\(.*\)$/, '');
   if (t.jati) {
     const row = SULADI_ROWS.find(([n]) => base.endsWith(n));
     if (row) return { ...out, tab: 'suladi', suladi: row[0], jati: t.jati as JatiKey };
   }
-  if (base === 'Adi (2 Kalai)') return { ...out, tab: 'more', spec: 'Adi2Kalai' };
   if (base === 'Dhruva' && t.rowsPerAvarta === 2) return { ...out, tab: 'more', spec: 'Dhruva2' };
   if (base === 'Khanda Capu' && t.perRow === 2) return { ...out, tab: 'more', spec: 'KhandaCapu2' };
   const capu = { 'Tisra Capu': 'TisraCapu', 'Rupaka Capu': 'RupakaCapu', 'Khanda Capu': 'KhandaCapu', 'Misra Capu': 'MisraCapu', 'Sankirna Capu': 'SankirnaCapu' }[base];
@@ -597,12 +599,15 @@ function TalaForm({ value, onClose, onApply, footer }: FormProps) {
   // the tala and any nadai written after it (",Nadai Tisra")
   const nadaiOpt = parts.slice(1).find((o) => /^(nadai|gati)?\s*(tisra|catusra|khanda|misra|sankirna)\s*(nadai|gati)?$/i.test(o));
   const first = readTala(parts[0] + (nadaiOpt ? ',' + nadaiOpt : ''));
+  // the tab on view, and the tab the chosen tala is in (looking at another tab changes nothing)
   const [tab, setTab] = useState<TalaTab>(first.tab);
+  const [selTab, setSelTab] = useState<TalaTab>(first.tab);
   const [spec, setSpec] = useState(first.spec);
   const [suladi, setSuladi] = useState(first.suladi);
   const [jati, setJati] = useState<JatiKey>(first.jati);
   const [custom, setCustom] = useState(first.custom);
   const [nadai, setNadai] = useState<JatiKey>(first.nadai || 'catusra');
+  const [kalai, setKalai] = useState(first.kalai);
   const [manual, setManual] = useState(opts.includes('manual'));
   const [inline, setInline] = useState(opts.includes('inlinetalamarkers'));
   const [show, setShow] = useState(opts.includes('show'));
@@ -614,9 +619,19 @@ function TalaForm({ value, onClose, onApply, footer }: FormProps) {
   };
   // what the chosen tab writes
   const chosen =
-    tab === 'suladi' ? (jati === usual ? suladi : capJati(jati) + '_' + suladi) : tab === 'more' && spec === 'custom' ? custom.replace(/\s+/g, '') : spec;
-  const noTala = tab === 'more' && spec === 'Manual';
-  const customOk = !(tab === 'more' && spec === 'custom') || /^\d+(\.\d+)?(\+\d+(\.\d+)?)*$/.test(custom.replace(/\s+/g, ''));
+    selTab === 'suladi'
+      ? jati === usual
+        ? suladi
+        : capJati(jati) + '_' + suladi
+      : selTab === 'more' && spec === 'custom'
+        ? custom.replace(/\s+/g, '')
+        : kalai && spec === 'Adi'
+          ? 'Adi2Kalai'
+          : kalai && spec === 'RupakaCapu'
+            ? 'RupakaCapu,2 Kalai'
+            : spec;
+  const noTala = selTab === 'more' && spec === 'Manual';
+  const customOk = !(selTab === 'more' && spec === 'custom') || /^\d+(\.\d+)?(\+\d+(\.\d+)?)*$/.test(custom.replace(/\s+/g, ''));
   const apply = () => {
     if (!customOk) return;
     let out = 'Tala: ' + chosen;
@@ -628,20 +643,34 @@ function TalaForm({ value, onClose, onApply, footer }: FormProps) {
   };
   const pickSpec = (s: string) => {
     setSpec(s);
+    setSelTab(tab);
     if (s === 'custom') setTimeout(() => document.getElementById('a-tala-own')?.focus(), 0);
   };
+  const on = (s: string) => selTab !== 'suladi' && spec === s;
   const rows = (list: [string, string, string][]) => (
     <ul className="list-group" role="listbox" aria-label="Tala">
       {list.map(([s, title, sub]) => (
         <li key={s}>
-          <button type="button" className="list-row" role="option" aria-selected={spec === s} onClick={() => pickSpec(s)}>
+          <button type="button" className="list-row" role="option" aria-selected={on(s)} onClick={() => pickSpec(s)}>
             <span className="list-text">
               <b>{title}</b>
               <span>{sub}</span>
             </span>
-            {spec === s && <span className="list-tick"><Icon name="check" /></span>}
+            {on(s) && <span className="list-tick"><Icon name="check" /></span>}
           </button>
-          {s === 'custom' && spec === 'custom' && (
+          {on(s) && KALAI_INFO[s] && (
+            <label className="list-row list-switch">
+              <span className="list-text">
+                <b>2 kaḷai</b>
+                <span>{KALAI_INFO[s]}</span>
+              </span>
+              <span className="switch">
+                <input type="checkbox" role="switch" checked={kalai} onChange={(e) => setKalai(e.target.checked)} />
+                <span className="track" aria-hidden="true" />
+              </span>
+            </label>
+          )}
+          {s === 'custom' && on('custom') && (
             <div className="list-inline-field">
               <input id="a-tala-own" type="text" inputMode="decimal" placeholder="4+2+2" value={custom} onChange={(e) => setCustom(e.target.value)} aria-label="Beats in each part" aria-invalid={!customOk} />
             </div>
@@ -660,12 +689,7 @@ function TalaForm({ value, onClose, onApply, footer }: FormProps) {
             type="button"
             role="tab"
             aria-selected={tab === k}
-            onClick={() => {
-              setTab(k);
-              // keep the choice when it is listed in the new tab too, else pick its first row
-              const list = k === 'common' ? COMMON_ROWS : k === 'capu' ? CAPU_ROWS : k === 'more' ? MORE_ROWS : null;
-              if (list && !list.some(([s]) => s === spec)) setSpec(list[0][0]);
-            }}
+            onClick={() => setTab(k)}
           >
             {label}
           </button>
@@ -689,10 +713,11 @@ function TalaForm({ value, onClose, onApply, footer }: FormProps) {
                     type="button"
                     className="list-row"
                     role="option"
-                    aria-selected={suladi === n}
+                    aria-selected={selTab === 'suladi' && suladi === n}
                     onClick={() => {
                       setSuladi(n);
                       setJati(j);
+                      setSelTab('suladi');
                     }}
                   >
                     <span className="list-text">
@@ -701,7 +726,7 @@ function TalaForm({ value, onClose, onApply, footer }: FormProps) {
                         {angas} · {beats(suladi === n ? jati : j, n)} aksharas
                       </span>
                     </span>
-                    {suladi === n && <span className="list-tick"><Icon name="check" /></span>}
+                    {selTab === 'suladi' && suladi === n && <span className="list-tick"><Icon name="check" /></span>}
                   </button>
                 </li>
               ))}
@@ -711,7 +736,16 @@ function TalaForm({ value, onClose, onApply, footer }: FormProps) {
             <h3 className="list-head">Jāti — the length of the laghu</h3>
             <div className="segmented seg-fill" role="radiogroup" aria-label="Jāti">
               {JATI_ROWS.map(([k, label, n]) => (
-                <button key={k} type="button" role="radio" aria-checked={jati === k} onClick={() => setJati(k)}>
+                <button
+                  key={k}
+                  type="button"
+                  role="radio"
+                  aria-checked={jati === k}
+                  onClick={() => {
+                    setJati(k);
+                    setSelTab('suladi');
+                  }}
+                >
                   {label}
                   <small>{n}</small>
                 </button>

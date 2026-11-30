@@ -1381,3 +1381,5 @@ select optgroup {
 .dlg .seg-fill button { flex: 1; min-width: 0; padding: 5px 2px 4px; display: flex; flex-direction: column; align-items: center; gap: 0; font-size: 12.5px; line-height: 1.2; }
 .dlg .seg-fill button small { font-size: 10.5px; font-weight: 400; color: var(--label-2); }
 .form-error { color: var(--danger, #d70015); }
+.list-switch { padding-left: 28px; cursor: pointer; border-top: 0.5px solid var(--separator); }
+.list-switch:hover { background: none; }

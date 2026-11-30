@@ -122,6 +122,8 @@ export function parseTala(spec: string): Tala | TalaError {
   const opts = parts.slice(1).map((o) => fold(o).replace(/\s+/g, ''));
   const inlineMarkers = opts.includes('inlinetalamarkers') || opts.includes('inline');
   const wantsManual = opts.includes('manual');
+  // ",2 Kalai": every part twice as long (as Adi2Kalai is to Adi)
+  const twoKalai = opts.some((o) => /^(2|two|dvi)kal(a|ai|aai|e)$/.test(o));
   // ",Nadai Tisra" (or Gati Tisra, Tisra Nadai, or just Tisra): the nadai the song is in
   let nadai: JatiName | null = null;
   for (const o of opts) {
@@ -169,9 +171,16 @@ export function parseTala(spec: string): Tala | TalaError {
   }
   t.manual = wantsManual ? 1 : 0;
   t.inlineMarkers = inlineMarkers;
+  if (twoKalai && t.segments && !/kalai\)/i.test(t.name)) {
+    t.segments = t.segments.map((n) => n * 2);
+    t.perRow = Math.max(1, Math.floor((t.perRow || 1) / 2));
+    t.name += ' (2 Kalai)';
+  }
   if (nadai) {
     t.gati = nadai;
-    if (nadai !== 'catusra' && !/gati\)$/i.test(t.name)) t.name += ' (' + cap(nadai) + ' Gati)';
+    // "Adi (Tisra Gati)", or "Adi (2 Kalai, Tisra Gati)" when the name has a bracket already
+    if (nadai !== 'catusra' && !/gati\)$/i.test(t.name))
+      t.name = /\)$/.test(t.name) ? t.name.slice(0, -1) + ', ' + cap(nadai) + ' Gati)' : t.name + ' (' + cap(nadai) + ' Gati)';
   }
   return finish(t);
 }

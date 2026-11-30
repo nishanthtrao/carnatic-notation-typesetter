@@ -21,3 +21,12 @@ test('a song in tisra nadai lays out 3 swaras a beat from the start', () => {
   const doc = parse('Tala: Adi,Nadai Tisra\nDefaultSpeed: 1\nS: s r g m p d n s r g m p d n s r g m p d n s r g m\n');
   expect(doc.warnings.filter((w) => /avartanam|beats/i.test(w.message))).toEqual([]);
 });
+
+test('2 Kalai doubles every part, for Adi and Rupaka capu alike', () => {
+  const r = parseTala('RupakaCapu,2 Kalai');
+  expect('error' in r ? null : [r.name, r.segments, r.perRow]).toEqual(['Rupaka Capu (2 Kalai)', [2, 2, 2], 1]);
+  const a = parseTala('Adi,2Kalai');
+  expect('error' in a ? null : [a.name, a.segments]).toEqual(['Adi (2 Kalai)', [8, 4, 4]]);
+  const n = parseTala('Adi2Kalai,Nadai Tisra');
+  expect('error' in n ? null : n.name).toBe('Adi (2 Kalai, Tisra Gati)');
+});
