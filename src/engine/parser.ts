@@ -11,6 +11,7 @@
 import { formatText, parseHeading, SAFE_COLOR, splitAttrs } from './heading';
 import { layoutSegment, type Segment } from './layout';
 import { parseMargin, parseMargins } from './page';
+import { NATIVE_TALA_WORDS } from './talaNames';
 import { GATIS, isTalaError, parseGati, parseTala } from './talas';
 import { LANGS, normaliseLang, parseLangSpec, transliterate } from './translit';
 import type { Block, JatiName, Lang, LangSpec, MetaBlock, MetaItem, MetaKind, MetaLayout, NotationDoc, NoteEvent, PhraseEnds, Prefs, Tala } from './types';
@@ -242,7 +243,13 @@ export function parse(input: string): NotationDoc {
   const talaItem = (name: string): MetaItem => {
     const native = META_NATIVE[st.lang.lang];
     const item: MetaItem = { label: native ? native.tala : META_LABELS.tala, kind: 'tala', value: name, lang: st.lang };
-    if (st.lang.lang !== 'english') item.text = transliterate(name.replace(/[A-Za-z]+/g, (w) => TALA_WORDS[w.toLowerCase()] || w), st.lang);
+    if (st.lang.lang !== 'english') {
+      const native = NATIVE_TALA_WORDS[st.lang.lang] || {};
+      item.text = name
+        .split(/([A-Za-z]+)/)
+        .map((w, i) => (i % 2 ? native[w.toLowerCase()] || transliterate(TALA_WORDS[w.toLowerCase()] || w, st.lang) : w))
+        .join('');
+    }
     return item;
   };
 
