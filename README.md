@@ -10,7 +10,7 @@ It reads the **same input format** as the original, so notation files written fo
 
 - **Built with** React and TypeScript (Vite), with a framework-independent, fully typed notation engine.
 - **Design** follows Apple's Human Interface Guidelines: a unified title bar and toolbar, text and notation side by side, light and dark mode, sheets for dialogs, and a phone layout that switches between Notation and Text.
-- **Read Photo** turns a photo or scan of handwritten or printed notation (English letters, Tamil, Telugu, Kannada, Malayalam or Devanagari) into editable input, using an AI model of the user's choice: their own API key for Claude, Gemini (free tier), OpenAI or OpenRouter, or no key at all by pasting into the AI chat app they already use.
+- **Scan** turns a photo or PDF of handwritten or printed notation (English letters, Tamil, Telugu, Kannada, Malayalam or Devanagari) into editable input, using an AI model of the user's choice: their own API key for Claude, Gemini (free tier), OpenAI or OpenRouter, or no key at all by pasting into the AI chat app they already use.
 - **Manual:** `docs/manual.html`, with live rendered examples.
 
 ## Project layout
@@ -30,14 +30,14 @@ src/
     examples.ts          the Examples menu
   app/App.tsx            the editor: layout, commands, files, autosave, desktop bridge
   components/            title bar toolbar, editor, preview, splitter, issues badge, modal, toast
-  dialogs/               New song, Assist, Examples, Share, Read Photo, Settings, confirm
-  recognition/           Read Photo: prompt, AI services (providers.ts), image preparation, settings
+  dialogs/               New song, Assist, Examples, Share, Scan, Settings, confirm
+  recognition/           Scan: prompt, AI services (providers.ts), image preparation, settings
   lib/                   alignment, TAB completion, share links, storage, desktop bridge types
   styles/                notation.css (the page), app.css (the editor), fonts.css
   assets/fonts/          bundled fonts, three styles per language: Noto Serif, Anek (sans), Nunito + Baloo (rounded); SIL OFL
 desktop/                 Electron main process and preload (desktop app)
 build/                   app icon
-tests/                   Vitest tests (engine, Read Photo with a simulated API, Align/TAB)
+tests/                   Vitest tests (engine, Scan with a simulated API, Align/TAB)
 Dockerfile, deploy/      web container (nginx); render.yaml deploys it on Render
 .github/workflows/       pages.yml -> GitHub Pages; desktop.yml -> Windows/Mac/Linux installers
 ```
@@ -100,7 +100,7 @@ The same editor in a native window ([Electron](https://www.electronjs.org/)), pl
 - **PDF and printing:** Export PDF (⌘/Ctrl+E) and native Print (⌘/Ctrl+P).
 - **Menus** with keyboard shortcuts, and several windows at once. On macOS the toolbar is the title bar, with the traffic lights inset.
 - **Safety:** a "Save changes?" prompt when closing, and crash recovery (unsaved work comes back after a crash).
-- **Secure key storage:** the Read Photo API key is encrypted by the operating system (Keychain on macOS, Data Protection on Windows).
+- **Secure key storage:** the Scan API key is encrypted by the operating system (Keychain on macOS, Data Protection on Windows).
 
 **Getting installers:** in the GitHub repository, open **Actions → Desktop apps → Run workflow**. After about 10 minutes the run page has a Windows installer and portable `.exe`, Mac `.dmg` files (Apple Silicon and Intel), and Linux `.AppImage`/`.deb` files. Pushing a tag such as `v3.0.1` also publishes them as a GitHub Release. Bump `"version"` in `package.json` first.
 
@@ -108,7 +108,7 @@ The same editor in a native window ([Electron](https://www.electronjs.org/)), pl
 
 Build locally with `npm run dist:win`, `npm run dist:mac` (on a Mac only) or `npm run dist:linux`; output goes to `release/`.
 
-## Read Photo (handwriting recognition)
+## Scan (handwriting recognition)
 
 How it works:
 
@@ -116,7 +116,7 @@ How it works:
 2. The reply is checked with the typesetter's own parser. If it has problems, the model is asked once to correct them.
 3. The user reviews the text next to the photo and a live preview, then inserts it.
 
-- **Switched off for now:** reading with an API key is built but hidden. Build with `VITE_PHOTO_API=on` (for example in the Render environment) to show it; until then Read Photo only offers the AI chat apps (`src/recognition/apps.ts`).
+- **Switched off for now:** reading with an API key is built but hidden. Build with `VITE_PHOTO_API=on` (for example in the Render environment) to show it; until then Scan only offers the AI chat apps (`src/recognition/apps.ts`).
 - **No API key:** "My AI chat app" gives the user the same instructions to paste into Claude, ChatGPT, Gemini or similar, with their photo. They paste the reply back to be checked and reviewed the same way. Nothing is sent anywhere by the site.
 - **API keys:** each user supplies their own, one per service. Without one, nothing is sent anywhere.
 - **Models:** each service has a short list of suggestions (`PROVIDERS` in `src/recognition/providers.ts`). "Find models" fetches the live list from the service, and any model ID can be typed in, so new models work without a code change.

@@ -80,7 +80,7 @@ html.glass .tb-group + .tb-group { padding-left: 3px; border-left: 0; }
 html.glass .tb-btn { border-radius: 12px; }
 html.glass .tb-btn:hover { background: color-mix(in srgb, var(--label) 8%, transparent); }
 html.glass .tb-btn:active { background: color-mix(in srgb, var(--label) 14%, transparent); }
-/* Read Photo keeps its colour, as tinted glass */
+/* Scan keeps its colour, as tinted glass */
 html.glass .tb-group:has(> .tb-btn.prominent) { background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; padding: 0; }
 html.glass .tb-btn.prominent {
   height: 34px;
@@ -89,6 +89,9 @@ html.glass .tb-btn.prominent {
     0 1px 2px rgba(0, 0, 0, 0.12),
     0 6px 16px color-mix(in srgb, var(--accent) 30%, transparent);
 }
+/* keep the colour on hover and press (the general glass hover above would clear it) */
+html.glass .tb-btn.prominent:hover { background: var(--accent-hover); }
+html.glass .tb-btn.prominent:active { background: color-mix(in srgb, var(--accent-hover) 85%, #000); }
 
 /* icons only (narrow windows): round capsules */
 @media (max-width: 1180px) {
