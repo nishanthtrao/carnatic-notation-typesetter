@@ -571,7 +571,7 @@ const MORE_ROWS: [string, string, string][] = [
 
 /** Work out which part of the Tala form a written tala belongs to. */
 /** the talas that can be set in 2 kaḷai, and what that makes them */
-const KALAI_INFO: Record<string, string> = { Adi: '16 aksharas: 8 + 4 + 4, for slow songs', RupakaCapu: '12 counts: 4 + 4 + 4' };
+const KALAI_INFO: Record<string, string> = { Adi: '16 aksharas: 8 + 4 + 4', RupakaCapu: '12 counts: 4 + 4 + 4' };
 
 function readTala(main: string): { tab: TalaTab; spec: string; suladi: string; jati: JatiKey; nadai: JatiKey | null; custom: string; kalai: boolean } {
   const out = { tab: 'common' as TalaTab, spec: 'Adi', suladi: 'Triputa', jati: 'tisra' as JatiKey, nadai: null as JatiKey | null, custom: '', kalai: false };
@@ -699,7 +699,6 @@ function TalaForm({ value, onClose, onApply, footer }: FormProps) {
       {tab === 'common' && (
         <section className="form-section">
           {rows(COMMON_ROWS)}
-          <p className="list-footer">The talas most songs are in. Every avartanam is checked against the tala.</p>
         </section>
       )}
       {tab === 'suladi' && (
@@ -733,7 +732,7 @@ function TalaForm({ value, onClose, onApply, footer }: FormProps) {
             </ul>
           </section>
           <section className="form-section">
-            <h3 className="list-head">Jāti — the length of the laghu</h3>
+            <h3 className="list-head">Jāti</h3>
             <div className="segmented seg-fill" role="radiogroup" aria-label="Jāti">
               {JATI_ROWS.map(([k, label, n]) => (
                 <button
@@ -751,17 +750,17 @@ function TalaForm({ value, onClose, onApply, footer }: FormProps) {
                 </button>
               ))}
             </div>
-            <p className="list-footer">
-              {JATI_ROWS.find(([k]) => k === jati)![1]} jāti {SULADI_ROWS.find(([n]) => n === suladi)![1]}: {beats(jati, suladi)} aksharas.
-              {jati === usual ? ' This is its usual jāti.' : ' Usually ' + JATI_ROWS.find(([k]) => k === usual)![1].toLowerCase() + '.'}
-            </p>
+            {jati !== usual && (
+              <p className="list-footer">
+                {SULADI_ROWS.find(([n]) => n === suladi)![1]} is usually in {JATI_ROWS.find(([k]) => k === usual)![1].toLowerCase()} jāti.
+              </p>
+            )}
           </section>
         </>
       )}
       {tab === 'capu' && (
         <section className="form-section">
           {rows(CAPU_ROWS)}
-          <p className="list-footer">Cāpu talas are counted in half-aksharas, with no bars inside the avartanam.</p>
         </section>
       )}
       {tab === 'more' && (
@@ -782,10 +781,6 @@ function TalaForm({ value, onClose, onApply, footer }: FormProps) {
               </button>
             ))}
           </div>
-          <p className="list-footer">
-            How many swaras make up each beat in second speed. Catuśra (4) is usual. Also called gati; naḍe in Kannada, naḍai in Tamil, naḍa in Malayalam. To change it partway, use a
-            Gati line.
-          </p>
         </section>
       )}
 
@@ -795,9 +790,6 @@ function TalaForm({ value, onClose, onApply, footer }: FormProps) {
           {(manual || noTala) && <Check checked={inline} onChange={setInline}>Inline tala markers</Check>}
           {!noTala && <Check checked={show} onChange={setShow}>Show the tala on the page</Check>}
         </div>
-        <p className="list-footer">
-          “Show the tala on the page” adds it to the song details (see <b>SongInfo</b>). With manual line breaks, a new line starts only at <code>LineBreak</code> or <code>SongBreak</code>.
-        </p>
       </section>
     </Modal>
   );
