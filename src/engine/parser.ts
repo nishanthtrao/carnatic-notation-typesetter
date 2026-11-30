@@ -235,6 +235,8 @@ export function parse(input: string): NotationDoc {
   // gaps owed by SongBreak, drawn before whatever comes next (not at the very end, or before a page break);
   // each is a size in px, or undefined for the usual gap
   let gaps: (number | undefined)[] = [];
+  // SongBreak: 40 in the settings at the top sets the gap for every SongBreak in the document
+  let songBreakDefault: number | undefined;
   let lastSwaraLine: SwaraLine | null = null;
   let metaBlock: MetaBlock | null = null;
   // "Tala: Adi,Show": the tala joins the song details, wherever they end up,
@@ -653,17 +655,31 @@ export function parse(input: string): NotationDoc {
       case 'headingprefs':
         parsePrefs(value, st.headingPrefs);
         break;
+      case 'lyricgap': {
+        // extra space between swaras and sahitya, the same all through the document
+        const m = value.trim().match(/^(-?\d+(?:\.\d+)?)\s*(px|mm|cm|in)?$/i);
+        const px = m ? parseFloat(m[1]) * (PX_PER[(m[2] || 'px').toLowerCase()] ?? 1) : NaN;
+        if (!(px >= -8 && px <= 60)) warn(no, 'LyricGap takes the extra space in pixels, from -8 to 60, e.g. LyricGap: 6');
+        else {
+          if (doc.lyricGap !== undefined && doc.lyricGap !== px) warn(no, 'LyricGap is for the whole document, so only the last one counts; put one near the top');
+          doc.lyricGap = px;
+        }
+        break;
+      }
       case 'songbreak': {
         // ends the line, starts the tala afresh, and leaves a blank line before what follows,
         // a heading included; each further SongBreak adds another. Nothing before the first content.
         // SongBreak: 40 sets the gap in px (or 10mm, 0.5in); without a number it is the usual 24px (.cm-space.cm-break).
+        // Written in the settings at the top, before anything is drawn, it is the document's own usual gap;
+        // anywhere else a size is for that break alone.
         let size: number | undefined;
         if (value.trim()) {
           const m = value.trim().match(/^(\d+(?:\.\d+)?)\s*(px|mm|cm|in)?$/i);
           if (m) size = parseFloat(m[1]) * (PX_PER[(m[2] || 'px').toLowerCase()] ?? 1);
           else warn(no, 'SongBreak takes the size of the gap, e.g. SongBreak: 40 (pixels) or SongBreak: 10mm');
         }
-        if (doc.blocks.length) gaps.push(size);
+        if (doc.blocks.length) gaps.push(size ?? songBreakDefault);
+        else if (size !== undefined) songBreakDefault = size;
         closeSeg();
         break;
       }

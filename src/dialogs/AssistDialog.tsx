@@ -16,10 +16,10 @@ const PREFS = ['SwaraPrefs', 'LyricPrefs', 'HeadingPrefs', 'GamakaPrefs', 'Label
 type PrefsName = (typeof PREFS)[number];
 export type FormName =
   | 'Tala' | 'Gati' | 'Layout' | 'DefaultSpeed' | 'Language' | 'LanguageFont' | 'Heading' | 'Section' | 'Text'
-  | 'SpeedMarks' | 'PhraseEnds' | 'Title' | 'Orientation' | 'Spacing' | 'Grouping' | 'AvartanamsPerLine' | 'SongInfo' | 'SongBreak' | 'Scale' | PrefsName;
+  | 'SpeedMarks' | 'PhraseEnds' | 'Title' | 'Orientation' | 'Spacing' | 'Grouping' | 'AvartanamsPerLine' | 'SongInfo' | 'SongBreak' | 'LyricGap' | 'Scale' | PrefsName;
 export const FORM_NAMES: FormName[] = [
   'Tala', 'Gati', 'Layout', 'DefaultSpeed', 'Language', 'LanguageFont', 'Heading', 'Section', 'Text',
-  'SpeedMarks', 'PhraseEnds', 'Title', 'Orientation', 'Spacing', 'Grouping', 'AvartanamsPerLine', 'SongInfo', 'SongBreak', 'Scale', ...PREFS,
+  'SpeedMarks', 'PhraseEnds', 'Title', 'Orientation', 'Spacing', 'Grouping', 'AvartanamsPerLine', 'SongInfo', 'SongBreak', 'LyricGap', 'Scale', ...PREFS,
 ];
 
 /** Raga, Arohana and Avarohana lines are edited together in the Scale form. */
@@ -208,6 +208,7 @@ function DirectiveForm({ name, value, onClose, onApply }: { name: FormName; valu
     );
   }
   if (name === 'SongBreak') return <SongBreakForm value={value} onClose={onClose} onApply={onApply} footer={footer} />;
+  if (name === 'LyricGap') return <LyricGapForm value={value} onClose={onClose} onApply={onApply} footer={footer} />;
   if (name === 'PhraseEnds') return <PhraseEndsForm value={value} onClose={onClose} onApply={onApply} footer={footer} />;
   if (name === 'Title') return <TitleForm value={value} onClose={onClose} onApply={onApply} footer={footer} />;
   if ((PREFS as readonly string[]).includes(name)) return <PrefsForm name={name as PrefsName} value={value} onClose={onClose} onApply={onApply} footer={footer} />;
@@ -291,6 +292,32 @@ function SongBreakForm({ value, onClose, onApply, footer }: FormProps) {
       </div>
       <p className="hint">Ends the line, leaves a gap and starts the tala cycle again, so the parts of a song stand apart. The gap is there before a heading too.</p>
       <p className="hint">Leave the gap empty for the usual 24 pixels, about one blank line. You can also type it straight into the editor, such as <code>SongBreak: 40</code> or <code>SongBreak: 10mm</code>.</p>
+      <p className="hint">
+        <b>For the whole document:</b> write <code>SongBreak: 40</code> at the top with the other settings, before the first heading or swara line. Every plain <code>SongBreak</code> then uses that gap,
+        and a size written further down is just for that one break.
+      </p>
+    </Modal>
+  );
+}
+
+function LyricGapForm({ value, onClose, onApply, footer }: FormProps) {
+  const now = value.trim().match(/^(-?\d+(?:\.\d+)?)\s*(px)?$/i);
+  const [gap, setGap] = useState(now ? now[1] : '');
+  const n = Number(gap);
+  const ok = !gap.trim() || (/^-?\d+(\.\d+)?$/.test(gap.trim()) && n >= -8 && n <= 60);
+  const apply = () => ok && onApply('LyricGap: ' + (gap.trim() ? +n : 0));
+  return (
+    <Modal title="Space between swaras and sahitya" open onClose={onClose} footer={footer(apply)}>
+      <div className="form-grid">
+        <Field id="a-lg-gap" label="Extra space">
+          <div className="inline-fields">
+            <input id="a-lg-gap" type="number" min="-8" max="60" step="1" inputMode="numeric" placeholder="Default: 0" value={gap} onChange={(e) => setGap(e.target.value)} aria-invalid={!ok} />
+            <span className="unit">pixels</span>
+          </div>
+        </Field>
+      </div>
+      <p className="hint">Adds the same space between every swara line and the sahitya under it, all through the document, so put it at the top with the other settings.</p>
+      <p className="hint">0 is the usual spacing. A negative number, down to −8, brings the sahitya closer.</p>
     </Modal>
   );
 }
