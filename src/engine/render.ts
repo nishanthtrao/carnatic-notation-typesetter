@@ -148,6 +148,7 @@ function staffStyle(staff: StaffBlock): string {
   if (lb.size) styles.push('--cm-label-scale:' + num(lb.size / (sp.size || 10)));
   if (lb.bold !== undefined) styles.push('--cm-label-weight:' + (lb.bold ? 700 : 400));
   if (lb.italic !== undefined) styles.push('--cm-label-style:' + (lb.italic ? 'italic' : 'normal'));
+  if (lb.underline !== undefined) styles.push('--cm-label-line:' + (lb.underline ? 'underline' : 'none'));
   return styles.join(';');
 }
 

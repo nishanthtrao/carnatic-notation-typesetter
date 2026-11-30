@@ -83,6 +83,7 @@ function parsePrefs(value: string, target: Prefs): Prefs {
     else if (/^(normal|regular)$/i.test(a)) target.bold = false;
     else if (/^italic$/i.test(a)) target.italic = true;
     else if (/^(upright|plain|roman)$/i.test(a)) target.italic = false;
+    else if (/^underline$/i.test(a)) target.underline = true;
     else if (SAFE_COLOR.test(a)) target.color = a;
   }
   return target;
@@ -647,6 +648,11 @@ export function parse(input: string): NotationDoc {
       case 'labelprefs': {
         const key = name === 'swaraprefs' ? 'swara' : name === 'lyricprefs' ? 'lyric' : name === 'labelprefs' ? 'label' : 'gamaka';
         const target = { swara: st.swaraPrefs, lyric: st.lyricPrefs, gamaka: st.gamakaPrefs, label: st.labelPrefs }[key];
+        // a LabelPrefs line says everything about the numbers: bold, italic and underline are off unless written
+        if (key === 'label') {
+          for (const k of Object.keys(target) as (keyof Prefs)[]) delete target[k];
+          Object.assign(target, { bold: false, italic: false, underline: false });
+        }
         parsePrefs(value, target);
         const open = seg as Segment | null;
         if (open && !open.events.length) open.prefs[key] = { ...target };

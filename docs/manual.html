@@ -346,7 +346,7 @@ S: ; , ( p d n , ) pa m | ga , g | m pa , ||
 L: _ _ brO _ va _ bhA ra mA _ ra ghu rA ,</pre>
 
     <h2 id="prefs">Size and colour preferences</h2>
-    <p><code>SwaraPrefs</code>, <code>LyricPrefs</code>, <code>HeadingPrefs</code> and <code>GamakaPrefs</code> take a point size and/or a colour, e.g. <code>LyricPrefs: 12,blue</code> or <code>SwaraPrefs: 12,rgb(64,100,125)</code>. <code>LabelPrefs</code> <span class="ext">new</span> does the same for sangati numbers and other labels written at the start of a swara line (<code>S: "1." …</code>), and also takes <code>Bold</code> and <code>Italic</code> or <code>Upright</code>, e.g. <code>LabelPrefs: 11,black,Bold,Upright</code>. The swara size is the largest size used; the sheet is scaled down automatically when a line would not fit the screen or page.</p>
+    <p><code>SwaraPrefs</code>, <code>LyricPrefs</code>, <code>HeadingPrefs</code> and <code>GamakaPrefs</code> take a point size and/or a colour, e.g. <code>LyricPrefs: 12,blue</code> or <code>SwaraPrefs: 12,rgb(64,100,125)</code>. <code>LabelPrefs</code> <span class="ext">new</span> does the same for sangati numbers and other labels written at the start of a swara line (<code>S: "1." …</code>), and also takes <code>Bold</code>, <code>Italic</code> and <code>Underline</code>. Each is off unless written, so <code>LabelPrefs: #000000</code> gives plain black numbers and <code>LabelPrefs: 11,black,Bold,Italic</code> bold italic ones. Without any LabelPrefs line the numbers are italic, in the accent colour. The swara size is the largest size used; the sheet is scaled down automatically when a line would not fit the screen or page.</p>
     <pre class="ex">SwaraPrefs: 13,rgb(90,30,30)
 LyricPrefs: 11,green
 Tala: Adi
