@@ -128,6 +128,9 @@ export interface Row {
 export interface Prefs {
   size?: number;
   color?: string;
+  /** LabelPrefs only: Bold, and Italic or Upright */
+  bold?: boolean;
+  italic?: boolean;
 }
 
 export interface PhraseEnds {
@@ -155,7 +158,7 @@ export interface StaffBlock {
   perRow: number | null;
   speedMarks: 'above' | 'below';
   phraseEnds: PhraseEnds;
-  prefs: { swara: Prefs; lyric: Prefs; gamaka: Prefs };
+  prefs: { swara: Prefs; lyric: Prefs; gamaka: Prefs; label: Prefs };
   rows: Row[];
   line: number;
 }

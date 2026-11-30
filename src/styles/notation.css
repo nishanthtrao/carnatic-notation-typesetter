@@ -19,6 +19,11 @@
   --cm-gamaka-color: var(--cm-ink);
   --cm-lyric-scale: 0.95;
   --cm-gamaka-scale: 0.8;
+  /* sangati numbers and other row labels: S: "1." … (LabelPrefs) */
+  --cm-label-color: var(--cm-accent);
+  --cm-label-scale: 1;
+  --cm-label-weight: 400;
+  --cm-label-style: italic;
   --cm-max: 14pt;
   --cm-k: 2;
   --cm-latin: 'Noto Serif', 'Gentium Plus', Georgia, 'Times New Roman', serif;
@@ -148,9 +153,14 @@
   left: 0;
   top: 0.75em;
   line-height: 1.2em;
-  font-style: italic;
-  color: var(--cm-accent);
   white-space: nowrap;
+}
+/* the label keeps the row's em for its place; only the text inside is sized */
+.cm-lt {
+  font-size: calc(var(--cm-label-scale) * 1em);
+  font-style: var(--cm-label-style);
+  font-weight: var(--cm-label-weight);
+  color: var(--cm-label-color);
 }
 .has-gamaka .cm-label { top: 1.3em; }
 /* Swara line: [speed marks][upper dots][glyph][lower dots] */
