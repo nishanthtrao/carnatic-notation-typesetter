@@ -91,7 +91,7 @@ export function SettingsDialog({ open, onClose, onSaved }: { open: boolean; onCl
       }
     >
       <p className="hint" style={{ marginTop: 0 }}>Choose how photos are read. Every option uses your own account; nothing goes through this website’s server.</p>
-      <div className="provider-list" role="radiogroup" aria-label="Read photos with">
+      <div className="provider-list" role="radiogroup" aria-label="Read notation with">
         {PROVIDER_ORDER.map((id) => (
           <label key={id} className={'provider' + (provider === id ? ' on' : '')}>
             <input type="radio" name="provider" value={id} checked={provider === id} onChange={() => pick(id)} />
@@ -168,7 +168,7 @@ export function SettingsDialog({ open, onClose, onSaved }: { open: boolean; onCl
       ) : (
         <div className="hint chat-explain">
           <p>
-            <b>For anyone with Claude, ChatGPT, Gemini or a similar app</b> — free or paid, no API key needed. Read Photo gives you the instructions to copy; you attach your photo in the app,
+            <b>For anyone with Claude, ChatGPT, Gemini or a similar app</b> — free or paid, no API key needed. Scan gives you the instructions to copy; you attach your photo in the app,
             paste them, and paste the reply back here to check it.
           </p>
           <p>It takes a few more taps than an API key, and the automatic correction round becomes a request you copy back into the same chat.</p>
