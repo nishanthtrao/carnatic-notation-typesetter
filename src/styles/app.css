@@ -42,6 +42,7 @@ button { font: inherit; color: inherit; }
 }
 
 /* ---- Title bar & toolbar (unified, translucent) -------------------------- */
+.top-chrome { flex: none; position: relative; z-index: 2; }
 .titlebar {
   flex: none;
   display: flex;
