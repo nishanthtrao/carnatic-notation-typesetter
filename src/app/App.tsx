@@ -517,82 +517,85 @@ function Editor({ initial }: { initial: Initial }) {
 
   return (
     <>
-      <header className="titlebar">
-        <div className="tb-doc">
-          <button type="button" className="tb-icon-btn" onClick={() => setDialog('about')} title="About this app and its original creator" aria-label="About">
-            <img className="tb-icon" src={APP_ICON} alt="" />
-          </button>
-          <div className="tb-names">
-            <div className="tb-title">
-              <span className="tb-name">
-                {docState.name || 'Untitled'}
-                {docState.dirty && <span className="tb-edited"> — Edited</span>}
-              </span>
-              {IS_DEV && <span className="channel-badge" title="The test version, where changes are tried before they reach the main site">Dev</span>}
+      {/* title bar and the unsaved-work bar float together over the content in glass mode */}
+      <div className="top-chrome">
+        <header className="titlebar">
+          <div className="tb-doc">
+            <button type="button" className="tb-icon-btn" onClick={() => setDialog('about')} title="About this app and its original creator" aria-label="About">
+              <img className="tb-icon" src={APP_ICON} alt="" />
+            </button>
+            <div className="tb-names">
+              <div className="tb-title">
+                <span className="tb-name">
+                  {docState.name || 'Untitled'}
+                  {docState.dirty && <span className="tb-edited"> — Edited</span>}
+                </span>
+                {IS_DEV && <span className="channel-badge" title="The test version, where changes are tried before they reach the main site">Dev</span>}
+              </div>
+              <div className="tb-sub">Carnatic Notation Typesetter</div>
             </div>
-            <div className="tb-sub">Carnatic Notation Typesetter</div>
           </div>
-        </div>
-        <div className="segmented view-switch" data-tour="view" role="tablist" aria-label="Show">
-          <button type="button" role="tab" aria-selected={view === 'notation'} onClick={() => setView('notation')}>Notation</button>
-          <button type="button" role="tab" aria-selected={view === 'text'} onClick={() => setView('text')}>Text</button>
-        </div>
-        <Toolbar desktop={!!desk} onCommand={(c: Command) => {
-          if (c === 'assist' || c === 'align' || c === 'letters') setView('text'); // phones: show the text being edited
-          commands[c]?.();
-        }} />
-        {installPrompt.canInstall && !desk && (
-          <button type="button" className="tb-btn install-btn" title="Install as an app: opens from your home screen or dock and works offline" onClick={() => installPrompt.install()}>
-            <Icon name="install" />
-            <span className="tb-label">Install</span>
+          <div className="segmented view-switch" data-tour="view" role="tablist" aria-label="Show">
+            <button type="button" role="tab" aria-selected={view === 'notation'} onClick={() => setView('notation')}>Notation</button>
+            <button type="button" role="tab" aria-selected={view === 'text'} onClick={() => setView('text')}>Text</button>
+          </div>
+          <Toolbar desktop={!!desk} onCommand={(c: Command) => {
+            if (c === 'assist' || c === 'align' || c === 'letters') setView('text'); // phones: show the text being edited
+            commands[c]?.();
+          }} />
+          {installPrompt.canInstall && !desk && (
+            <button type="button" className="tb-btn install-btn" title="Install as an app: opens from your home screen or dock and works offline" onClick={() => installPrompt.install()}>
+              <Icon name="install" />
+              <span className="tb-label">Install</span>
+            </button>
+          )}
+          <button
+            type="button"
+            className="tb-btn layout-toggle"
+            title={layout === 'side' ? 'Show the text below the notation' : 'Show the text beside the notation'}
+            aria-label="Change layout"
+            onClick={() => {
+              const next = layout === 'side' ? 'stack' : 'side';
+              setLayout(next);
+              store.set(KEYS.layout, next);
+            }}
+          >
+            <Icon name={layout === 'side' ? 'stacked' : 'sidebyside'} />
+            <span className="tb-label">Layout</span>
           </button>
-        )}
-        <button
-          type="button"
-          className="tb-btn layout-toggle"
-          title={layout === 'side' ? 'Show the text below the notation' : 'Show the text beside the notation'}
-          aria-label="Change layout"
-          onClick={() => {
-            const next = layout === 'side' ? 'stack' : 'side';
-            setLayout(next);
-            store.set(KEYS.layout, next);
-          }}
-        >
-          <Icon name={layout === 'side' ? 'stacked' : 'sidebyside'} />
-          <span className="tb-label">Layout</span>
-        </button>
-      </header>
+        </header>
 
-      {recover && (
-        <div className="recover-bar" role="status">
-          <span>
-            You have unsaved work from your last visit: <b>{recover.name}</b>
-          </span>
-          <button
-            type="button"
-            className="primary"
-            onClick={() => {
-              const r = recover;
-              setRecover(null);
-              store.remove(KEYS.recover);
-              setAll(r.text, 'Restored your unsaved work', r.file);
-              dirty.current = true; // still not saved to a file
-              notifyState();
-            }}
-          >
-            Restore
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setRecover(null);
-              store.remove(KEYS.recover);
-            }}
-          >
-            Discard
-          </button>
-        </div>
-      )}
+        {recover && (
+          <div className="recover-bar" role="status">
+            <span>
+              You have unsaved work from your last visit: <b>{recover.name}</b>
+            </span>
+            <button
+              type="button"
+              className="primary"
+              onClick={() => {
+                const r = recover;
+                setRecover(null);
+                store.remove(KEYS.recover);
+                setAll(r.text, 'Restored your unsaved work', r.file);
+                dirty.current = true; // still not saved to a file
+                notifyState();
+              }}
+            >
+              Restore
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setRecover(null);
+                store.remove(KEYS.recover);
+              }}
+            >
+              Discard
+            </button>
+          </div>
+        )}
+      </div>
       <Tour open={tour && !dialog} onClose={closeTour} onView={setView} />
       <main
         className={'workspace layout-' + layout + ' view-' + view}
