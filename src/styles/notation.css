@@ -341,6 +341,9 @@
   white-space: nowrap;
   color: var(--cm-lyric-color);
 }
+/* a filler (. - _) is centred under its swara */
+.cm-lyr.cm-fill { transform: translateX(-50%); }
+.cm-fill .cm-t { padding-left: 0; }
 .cm-missing {
   color: light-dark(#c0392b, #ff6961);
   font-weight: 700;

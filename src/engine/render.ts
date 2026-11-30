@@ -398,7 +398,10 @@ function renderStaff(st: StaffBlock, geo: Geometry, stretch: number): string {
       html += '<div class="cm-lyrics">';
       for (const it of line) {
         const ev = row.events.find((e) => Math.abs(e.t - it.t) < EPS);
-        html += '<span class="cm-lyr' + (it.missing ? ' cm-missing' : '') + '" style="left:' + sx(ev ? E(ev).x : 0) + '"><span class="cm-t cm-lang-' + (it.lang || 'english') + '">' + esc(it.text) + '</span></span>';
+        // a syllable starts where its swara starts; a filler (. - _) sits in the middle of the swara
+        const fill = !!ev && FILLER.test(it.text);
+        const left = fill ? num(labelW + (E(ev).x - labelW) * stretch + E(ev).w / 2) + 'em' : sx(ev ? E(ev).x : 0);
+        html += '<span class="cm-lyr' + (fill ? ' cm-fill' : '') + (it.missing ? ' cm-missing' : '') + '" style="left:' + left + '"><span class="cm-t cm-lang-' + (it.lang || 'english') + '">' + esc(it.text) + '</span></span>';
       }
       html += '</div>';
     }
@@ -407,6 +410,9 @@ function renderStaff(st: StaffBlock, geo: Geometry, stretch: number): string {
   return html + '</div>';
 }
 
+
+/** lyric text that only fills a swara's place: dots, hyphens, underscores */
+const FILLER = /^[.\-_]+$/;
 function renderHeading(b: HeadingBlock): string {
   const st: string[] = [];
   if (b.size) st.push('font-size:min(' + num(b.size * 1.15) + 'pt,' + num(b.size * 0.42) + 'cqi)');
