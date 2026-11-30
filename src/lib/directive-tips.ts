@@ -37,7 +37,7 @@ const TIPS: Record<string, string> = {
   SwaraPrefs: 'Size and colour of the swaras from here on: SwaraPrefs: 13,darkblue',
   LyricPrefs: 'Size and colour of the lyrics from here on: LyricPrefs: 12,darkgreen',
   GamakaPrefs: 'Size and colour of gamaka marks and words above swaras: GamakaPrefs: 10,gray',
-  LabelPrefs: 'Sangati numbers (S: "1." …): size, colour, Bold, Italic or Upright, e.g. LabelPrefs: 11,black,Bold,Upright',
+  LabelPrefs: 'Sangati numbers (S: "1." …): size, colour, and Bold, Italic or Underline, each off unless written, e.g. LabelPrefs: 11,black,Bold',
   HeadingPrefs: 'Size and colour of headings from here on: HeadingPrefs: 14,maroon',
 };
 
