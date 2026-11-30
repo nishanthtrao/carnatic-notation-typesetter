@@ -72,9 +72,13 @@ jobs:
       - name: Ask Render to deploy
         id: hook
         env:
-          HOOK: ${{ github.ref_name == 'dev' && secrets.RENDER_DEV_DEPLOY_HOOK || secrets.RENDER_DEPLOY_HOOK }}
-          NAME: ${{ github.ref_name == 'dev' && 'RENDER_DEV_DEPLOY_HOOK' || 'RENDER_DEPLOY_HOOK' }}
+          # Both are passed and the branch picks one here: in an expression, a missing
+          # dev secret would fall through to the stable site's hook.
+          STABLE_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+          DEV_HOOK: ${{ secrets.RENDER_DEV_DEPLOY_HOOK }}
+          BRANCH: ${{ github.ref_name }}
         run: |
+          if [ "$BRANCH" = "dev" ]; then HOOK="$DEV_HOOK"; NAME=RENDER_DEV_DEPLOY_HOOK; else HOOK="$STABLE_HOOK"; NAME=RENDER_DEPLOY_HOOK; fi
           if [ -z "$HOOK" ]; then
             echo "::error title=Deploy hook missing::Add the $NAME secret (see the top of .github/workflows/deploy.yml)."
             exit 1
