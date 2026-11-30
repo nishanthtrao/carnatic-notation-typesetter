@@ -51,6 +51,7 @@ export const DIRECTIVES: DirectiveInfo[] = (
     ['LanguageFont', 'LanguageFont: All,Sans', 'Serif, Sans, Rounded, Handwritten…', 'script'],
     ['Title', 'Title: ""', 'File name and print header', 'song'],
     ['SongBreak', 'SongBreak', 'A gap you can size, then a fresh tala cycle', 'layout'],
+    ['LyricGap', 'LyricGap: 4', 'Space between swaras and sahitya', 'layout'],
     ['LineBreak', 'LineBreak', 'New line; the tala keeps counting', 'layout'],
     ['Pagebreak', 'Pagebreak', 'New page when printing', 'layout'],
     ['Orientation', 'Orientation: Portrait,15mm', 'Portrait or landscape, and margins', 'layout'],
@@ -64,7 +65,7 @@ export const GROUP_ORDER: string[] = [
   'S', 'L', 'SmartLyricMode',
   'Tala', 'AvartanamsPerLine', 'DefaultSpeed', 'Gati', 'SpeedMarks', 'PhraseEnds',
   'Language', 'LanguageFont',
-  'Layout', 'Spacing', 'Grouping', 'SongBreak', 'LineBreak', 'Pagebreak', 'Orientation',
+  'Layout', 'Spacing', 'LyricGap', 'Grouping', 'SongBreak', 'LineBreak', 'Pagebreak', 'Orientation',
   'SwaraPrefs', 'LyricPrefs', 'GamakaPrefs', 'LabelPrefs', 'HeadingPrefs',
 ];
 

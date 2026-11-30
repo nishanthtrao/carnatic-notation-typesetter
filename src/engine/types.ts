@@ -232,6 +232,8 @@ export interface NotationDoc {
   title: string;
   page: { orientation: 'portrait' | 'landscape'; size: string; margins?: import('./page').Margins };
   langFonts: Partial<Record<Lang, string>>;
+  /** LyricGap: extra space in px between a swara line and its sahitya, for the whole document */
+  lyricGap?: number;
   blocks: Block[];
   warnings: Warning[];
 }

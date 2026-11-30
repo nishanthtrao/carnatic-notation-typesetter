@@ -229,7 +229,8 @@ L: pa ti nu tA pti ma ta ha ra nu rA ga rA ga rA ji ta ka tA sA _ ra hi ta</pre>
     <p><code>LineBreak</code> and <code>SongBreak</code> work in every mode, not only the manual ones <span class="ext">new</span>:</p>
     <ul>
       <li><code>LineBreak</code> starts a new line where it is written, and the tala keeps counting. In the middle of an avartanam, the next line finishes that avartanam; after that, lines hold <code>AvartanamsPerLine</code> cycles again.</li>
-      <li><code>SongBreak</code> ends the line, leaves a full blank line, and starts the tala afresh, so there is no need for an empty <code>Heading: ""</code> to separate parts. The gap is there before a heading too. To choose its size, add a number: <code>SongBreak: 40</code> leaves 40 pixels (the usual gap is 24), and <code>SongBreak: 10mm</code> or <code>0.5in</code> work too <span class="ext">new</span>. Writing <code>SongBreak</code> twice or more also gives a bigger gap.</li>
+      <li><code>SongBreak</code> ends the line, leaves a full blank line, and starts the tala afresh, so there is no need for an empty <code>Heading: ""</code> to separate parts. The gap is there before a heading too. To choose its size, add a number: <code>SongBreak: 40</code> leaves 40 pixels (the usual gap is 24), and <code>SongBreak: 10mm</code> or <code>0.5in</code> work too <span class="ext">new</span>. Writing <code>SongBreak</code> twice or more also gives a bigger gap. Written at the top with the other settings, before the first heading or swara line, <code>SongBreak: 40</code> sets the usual gap for the whole document; a size further down is just for that break.</li>
+      <li><code>LyricGap: 6</code> <span class="ext">new</span> adds 6 pixels between every swara line and its sahitya, all through the document (0 is usual; down to −8 brings them closer). Put it at the top with the other settings.</li>
     </ul>
     <p>A heading always ends the current notation line too.</p>
 
