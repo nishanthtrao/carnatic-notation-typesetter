@@ -10,14 +10,16 @@
  *    the transliteration adds for Sanskrit sounds.
  *  - Malayalam writes ചാപ്പ്, ഖണ്ഡ, സങ്കീർണ്ണ, ചതുരശ്ര and തിസ്ര.
  *  - Devanagari writes चतुरश्र and तिस्र.
+ *  - kaLai (Adi in 2 kalai) is ಕಳೆ in Kannada, కళ in Telugu, കല in Malayalam and कला
+ *    in Devanagari; Tamil களை comes out right by transliteration.
  * Words not listed are transliterated from TALA_WORDS.
  */
 export const NATIVE_TALA_WORDS: Record<string, Record<string, string>> = {
-  kannada: { capu: 'ಛಾಪು', tisra: 'ತ್ರಿಶ್ರ', catusra: 'ಚತುರಶ್ರ', jhampa: 'ಝಂಪೆ' },
-  telugu: { catusra: 'చతురశ్ర' },
+  kannada: { capu: 'ಛಾಪು', tisra: 'ತ್ರಿಶ್ರ', catusra: 'ಚತುರಶ್ರ', jhampa: 'ಝಂಪೆ', kalai: 'ಕಳೆ' },
+  telugu: { catusra: 'చతురశ్ర', kalai: 'కళ' },
   tamil: {
     adi: 'ஆதி', khanda: 'கண்ட', sankirna: 'சங்கீர்ண', dhruva: 'த்ருவ', matya: 'மட்ய', jhampa: 'ஜம்ப', gati: 'கதி',
   },
-  malayalam: { capu: 'ചാപ്പ്', khanda: 'ഖണ്ഡ', sankirna: 'സങ്കീർണ്ണ', catusra: 'ചതുരശ്ര', tisra: 'തിസ്ര' },
-  devanagari: { catusra: 'चतुरश्र', tisra: 'तिस्र' },
+  malayalam: { capu: 'ചാപ്പ്', khanda: 'ഖണ്ഡ', sankirna: 'സങ്കീർണ്ണ', catusra: 'ചതുരശ്ര', tisra: 'തിസ്ര', kalai: 'കല' },
+  devanagari: { catusra: 'चतुरश्र', tisra: 'तिस्र', kalai: 'कला' },
 };

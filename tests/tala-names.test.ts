@@ -21,3 +21,11 @@ test('jati names follow each script', () => {
   expect(talaText('Malayalam', 'Sankirna_Jhampa')).toBe('സങ്കീർണ്ണ ജാതി ഝംപ');
   expect(talaText('Tamil', 'Adi')).toBe('ஆதி');
 });
+
+test('kalai in each script', () => {
+  expect(talaText('Kannada', 'Adi_2_Kalai')).toBe('ಆದಿ (2 ಕಳೆ)');
+  expect(talaText('Telugu', 'Adi_2_Kalai')).toBe('ఆది (2 కళ)');
+  expect(talaText('Tamil', 'Adi_2_Kalai')).toBe('ஆதி (2 களை)');
+  expect(talaText('Malayalam', 'Adi_2_Kalai')).toBe('ആദി (2 കല)');
+  expect(talaText('Devanagari', 'Adi_2_Kalai')).toBe('आदि (2 कला)');
+});
