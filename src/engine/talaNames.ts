@@ -1,0 +1,23 @@
+/**
+ * Tala words as they are usually written in each script.
+ *
+ * The song details show the tala in the script in use ("Tala: Khanda Capu,Show").
+ * Most words come out right by transliterating them, but some scripts have their own
+ * spelling, and those are listed here (checked against native-script sources):
+ *  - Kannada writes ಛಾಪು (the second cha), ತ್ರಿಶ್ರ, ಚತುರಶ್ರ and ಝಂಪೆ.
+ *  - Telugu writes చతురశ్ర.
+ *  - Tamil writes plain letters (கண்ட, ஆதி, சங்கீர்ண), without the superscript marks
+ *    the transliteration adds for Sanskrit sounds.
+ *  - Malayalam writes ചാപ്പ്, ഖണ്ഡ, സങ്കീർണ്ണ, ചതുരശ്ര and തിസ്ര.
+ *  - Devanagari writes चतुरश्र and तिस्र.
+ * Words not listed are transliterated from TALA_WORDS.
+ */
+export const NATIVE_TALA_WORDS: Record<string, Record<string, string>> = {
+  kannada: { capu: 'ಛಾಪು', tisra: 'ತ್ರಿಶ್ರ', catusra: 'ಚತುರಶ್ರ', jhampa: 'ಝಂಪೆ' },
+  telugu: { catusra: 'చతురశ్ర' },
+  tamil: {
+    adi: 'ஆதி', khanda: 'கண்ட', sankirna: 'சங்கீர்ண', dhruva: 'த்ருவ', matya: 'மட்ய', jhampa: 'ஜம்ப', gati: 'கதி',
+  },
+  malayalam: { capu: 'ചാപ്പ്', khanda: 'ഖണ്ഡ', sankirna: 'സങ്കീർണ്ണ', catusra: 'ചതുരശ്ര', tisra: 'തിസ്ര' },
+  devanagari: { catusra: 'चतुरश्र', tisra: 'तिस्र' },
+};
