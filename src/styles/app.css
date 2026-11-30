@@ -822,6 +822,7 @@ select optgroup {
 .inline-fields { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .inline-fields > input[type='number'] { width: 9em; flex: none; }
 .inline-fields > select { flex: 1; min-width: 0; }
+.inline-fields .unit { color: var(--label-2); font-size: 13px; white-space: nowrap; }
 .form-grid input[type='color'] {
   width: 44px;
   height: 30px;
@@ -1367,4 +1368,3 @@ select optgroup {
 }
 .dlg .text-btn:hover:not(:disabled) { background: var(--fill); }
 .dlg .text-btn:disabled { opacity: 0.45; cursor: default; }
-.inline-fields .unit { color: var(--label-2); font-size: 13px; white-space: nowrap; }
