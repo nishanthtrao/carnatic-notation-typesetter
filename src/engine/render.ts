@@ -507,6 +507,8 @@ export function render(doc: NotationDoc, el: HTMLElement, options: { emptyText?:
     if (lang === 'english') css += sel + '{font-family:' + f + ', var(--cm-fallback)}';
     if (lang === 'english' && !doc.langFonts.iast) css += sel + ' .cm-lang-iast{font-family:' + cssFont(font, 'iast') + ', var(--cm-fallback)}';
   }
+  // LyricGap: the space from a swara line down to its first sahitya line (px of the 16px sheet text)
+  if (doc.lyricGap) css += sel + ' .cm-swaras+.cm-lyrics{margin-top:' + num(doc.lyricGap / 16) + 'em}';
   const styleTag = css ? '<style>' + css + '</style>' : '';
 
   // Text is measured for layout, which only works while the sheet is shown.

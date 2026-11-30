@@ -1367,3 +1367,4 @@ select optgroup {
 }
 .dlg .text-btn:hover:not(:disabled) { background: var(--fill); }
 .dlg .text-btn:disabled { opacity: 0.45; cursor: default; }
+.inline-fields .unit { color: var(--label-2); font-size: 13px; white-space: nowrap; }
