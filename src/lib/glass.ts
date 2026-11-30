@@ -31,8 +31,9 @@ export function startGlass(root: HTMLElement = document.documentElement): void {
   lessTransparency?.addEventListener?.('change', apply);
   moreContrast?.addEventListener?.('change', apply);
 
-  // content scrolls under the floating toolbar, so the panes need to know how tall it is
-  const bar = () => document.querySelector<HTMLElement>('.titlebar');
+  // content scrolls under the floating toolbar (and the unsaved-work bar below it),
+  // so the panes need to know how tall they are together
+  const bar = () => document.querySelector<HTMLElement>('.top-chrome') ?? document.querySelector<HTMLElement>('.titlebar');
   const measure = () => {
     const el = bar();
     if (el) root.style.setProperty('--tb-h', el.offsetHeight + 'px');

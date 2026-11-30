@@ -28,6 +28,7 @@ html.glass {
 html.glass .tb-group,
 html.glass .view-switch,
 html.glass .zoom-pill,
+html.glass .install-btn,
 html.glass .layout-toggle {
   background: var(--glass-fill);
   -webkit-backdrop-filter: var(--glass-blur);
@@ -39,9 +40,11 @@ html.glass .layout-toggle {
 }
 
 /* the toolbar floats: no band behind it, the content runs up underneath */
-html.glass .titlebar {
+html.glass .top-chrome {
   position: absolute;
   inset: 0 0 auto 0;
+}
+html.glass .titlebar {
   background: none;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
@@ -63,6 +66,19 @@ html.glass .preview-pane::after {
   mask-image: linear-gradient(to bottom, #000 65%, transparent);
 }
 html.glass .workspace { flex: 1; }
+/* the unsaved-work bar floats under the toolbar as a glass card */
+html.glass .recover-bar {
+  margin: 0 max(14px, env(safe-area-inset-right)) 10px max(14px, env(safe-area-inset-left));
+  border: 0;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--accent) 12%, var(--glass-fill));
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow:
+    inset 0 1px 0 var(--glass-edge),
+    inset 0 0 0 0.5px var(--glass-rim),
+    var(--glass-shadow);
+}
 html.glass .preview-scroll { padding-top: calc(var(--tb-h, 64px) + 16px); }
 /* the editor starts below the toolbar when it is at the top: side by side, or on its own on a phone */
 html.glass .layout-side .editor-pane { padding-top: var(--tb-h, 64px); }
