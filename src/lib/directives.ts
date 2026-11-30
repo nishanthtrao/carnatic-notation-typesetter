@@ -47,6 +47,7 @@ export const DIRECTIVES: DirectiveInfo[] = (
     ['LyricPrefs', 'LyricPrefs: 12', 'Lyric size and colour', 'look'],
     ['HeadingPrefs', 'HeadingPrefs: 12', 'Heading size and colour', 'look'],
     ['GamakaPrefs', 'GamakaPrefs: 10', 'Gamaka text size and colour', 'look'],
+    ['LabelPrefs', 'LabelPrefs: 10', 'Sangati numbers: size, colour, bold', 'look'],
     ['LanguageFont', 'LanguageFont: All,Sans', 'Serif, Sans, Rounded, Handwritten…', 'script'],
     ['Title', 'Title: ""', 'File name and print header', 'song'],
     ['SongBreak', 'SongBreak', 'A gap you can size, then a fresh tala cycle', 'layout'],
@@ -64,7 +65,7 @@ export const GROUP_ORDER: string[] = [
   'Tala', 'AvartanamsPerLine', 'DefaultSpeed', 'Gati', 'SpeedMarks', 'PhraseEnds',
   'Language', 'LanguageFont',
   'Layout', 'Spacing', 'Grouping', 'SongBreak', 'LineBreak', 'Pagebreak', 'Orientation',
-  'SwaraPrefs', 'LyricPrefs', 'GamakaPrefs', 'HeadingPrefs',
+  'SwaraPrefs', 'LyricPrefs', 'GamakaPrefs', 'LabelPrefs', 'HeadingPrefs',
 ];
 
 export const NO_VALUE = new Set(['SmartLyricMode', 'SongBreak', 'LineBreak', 'Pagebreak']);

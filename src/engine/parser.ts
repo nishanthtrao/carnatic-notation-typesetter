@@ -78,6 +78,10 @@ export function perAkshara(speed: number, gati: JatiName | null): number {
 function parsePrefs(value: string, target: Prefs): Prefs {
   for (const a of splitAttrs(value)) {
     if (/^\d+(\.\d+)?$/.test(a)) target.size = parseFloat(a);
+    else if (/^bold$/i.test(a)) target.bold = true;
+    else if (/^(normal|regular)$/i.test(a)) target.bold = false;
+    else if (/^italic$/i.test(a)) target.italic = true;
+    else if (/^(upright|plain|roman)$/i.test(a)) target.italic = false;
     else if (SAFE_COLOR.test(a)) target.color = a;
   }
   return target;
@@ -182,6 +186,7 @@ interface State {
   lyricPrefs: Prefs;
   headingPrefs: Prefs;
   gamakaPrefs: Prefs;
+  labelPrefs: Prefs;
 }
 
 interface SwaraLine {
@@ -222,6 +227,7 @@ export function parse(input: string): NotationDoc {
     lyricPrefs: {},
     headingPrefs: {},
     gamakaPrefs: {},
+    labelPrefs: {},
   };
 
   let seg: Segment | null = null;
@@ -262,7 +268,7 @@ export function parse(input: string): NotationDoc {
       perRow: st.perRow,
       speedMarks: st.speedMarks,
       phraseEnds: { ...st.phraseEnds },
-      prefs: { swara: { ...st.swaraPrefs }, lyric: { ...st.lyricPrefs }, gamaka: { ...st.gamakaPrefs } },
+      prefs: { swara: { ...st.swaraPrefs }, lyric: { ...st.lyricPrefs }, gamaka: { ...st.gamakaPrefs }, label: { ...st.labelPrefs } },
       rows: [],
       line: 0,
       events: [],
@@ -628,9 +634,10 @@ export function parse(input: string): NotationDoc {
       }
       case 'swaraprefs':
       case 'lyricprefs':
-      case 'gamakaprefs': {
-        const key = name === 'swaraprefs' ? 'swara' : name === 'lyricprefs' ? 'lyric' : 'gamaka';
-        const target = key === 'swara' ? st.swaraPrefs : key === 'lyric' ? st.lyricPrefs : st.gamakaPrefs;
+      case 'gamakaprefs':
+      case 'labelprefs': {
+        const key = name === 'swaraprefs' ? 'swara' : name === 'lyricprefs' ? 'lyric' : name === 'labelprefs' ? 'label' : 'gamaka';
+        const target = { swara: st.swaraPrefs, lyric: st.lyricPrefs, gamaka: st.gamakaPrefs, label: st.labelPrefs }[key];
         parsePrefs(value, target);
         const open = seg as Segment | null;
         if (open && !open.events.length) open.prefs[key] = { ...target };

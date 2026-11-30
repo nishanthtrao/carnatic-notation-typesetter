@@ -12,7 +12,7 @@ export type AssistMode =
   | { kind: 'help'; which: 'S' | 'L' }
   | { kind: 'form'; name: FormName; value: string; range?: [number, number]; context?: string; line?: string };
 
-const PREFS = ['SwaraPrefs', 'LyricPrefs', 'HeadingPrefs', 'GamakaPrefs'] as const;
+const PREFS = ['SwaraPrefs', 'LyricPrefs', 'HeadingPrefs', 'GamakaPrefs', 'LabelPrefs'] as const;
 type PrefsName = (typeof PREFS)[number];
 export type FormName =
   | 'Tala' | 'Gati' | 'Layout' | 'DefaultSpeed' | 'Language' | 'LanguageFont' | 'Heading' | 'Section' | 'Text'
@@ -380,6 +380,7 @@ const PREFS_INFO: Record<PrefsName, { title: string; what: string }> = {
   LyricPrefs: { title: 'Lyric size and colour', what: 'lyrics' },
   HeadingPrefs: { title: 'Heading size and colour', what: 'headings (unless a heading sets its own)' },
   GamakaPrefs: { title: 'Gamaka text size and colour', what: 'text gamakas such as n(w)' },
+  LabelPrefs: { title: 'Sangati numbers', what: 'sangati numbers and other labels at the start of a swara line (S: "1." …),' },
 };
 
 /** Any CSS colour -> #rrggbb for <input type="color"> (null if it isn't a colour). */
@@ -401,14 +402,19 @@ function PrefsForm({ name, value, onClose, onApply, footer }: FormProps & { name
   const colorIn = joined || parts.find((p) => !/^\d+(\.\d+)?$/.test(p) && !/^\d/.test(p)) || '';
   const [size, setSize] = useState(sizeIn);
   const [useColor, setUseColor] = useState(!!colorIn && !!toHex(colorIn));
-  const [color, setColor] = useState(toHex(colorIn) || (name === 'LyricPrefs' ? '#1f3f99' : '#222222'));
+  const [color, setColor] = useState(toHex(colorIn) || (name === 'LyricPrefs' ? '#1f3f99' : name === 'LabelPrefs' ? '#7a1f1f' : '#222222'));
   const [colorTouched, setColorTouched] = useState(false);
+  const isLabel = name === 'LabelPrefs';
+  const [bold, setBold] = useState(parts.some((p) => /^bold$/i.test(p)));
+  const [italic, setItalic] = useState(!parts.some((p) => /^(upright|plain|roman)$/i.test(p)));
   const ok = !size.trim() || (/^\d+(\.\d+)?$/.test(size.trim()) && +size >= 6 && +size <= 48);
   const apply = () => {
     if (!ok) return;
     // keep the colour as written (e.g. green, rgb(…)) unless a new one was picked
-    const out = [size.trim(), useColor ? (colorTouched || !colorIn ? color : colorIn) : ''].filter(Boolean);
-    onApply(name + ': ' + (out.join(',') || '12'));
+    const out = [size.trim(), useColor ? (colorTouched || !colorIn ? color : colorIn) : ''];
+    if (isLabel) out.push(bold ? 'Bold' : '', italic ? '' : 'Upright');
+    const text = out.filter(Boolean).join(',');
+    onApply(name + ': ' + (text || (isLabel ? 'Italic' : '12')));
   };
   return (
     <Modal title={PREFS_INFO[name].title} open onClose={onClose} footer={footer(apply)}>
@@ -419,6 +425,8 @@ function PrefsForm({ name, value, onClose, onApply, footer }: FormProps & { name
         <span />
         <div className="checks">
           <Check checked={useColor} onChange={setUseColor}>Custom colour</Check>
+          {isLabel && <Check checked={bold} onChange={setBold}>Bold</Check>}
+          {isLabel && <Check checked={italic} onChange={setItalic}>Italic</Check>}
         </div>
         {useColor && (
           <Field id="a-pref-color" label="Colour">
@@ -431,6 +439,7 @@ function PrefsForm({ name, value, onClose, onApply, footer }: FormProps & { name
       </div>
       <p className="hint">
         Applies to {PREFS_INFO[name].what} from this point on. {name === 'SwaraPrefs' ? 'The sheet scales to fit the page, so sizes are relative to each other.' : ''}
+        {isLabel ? 'They are italic and in the accent colour, at the swara size, unless you change them here.' : ''}
       </p>
     </Modal>
   );

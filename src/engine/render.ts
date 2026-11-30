@@ -136,6 +136,7 @@ function staffStyle(staff: StaffBlock): string {
   const sp = staff.prefs.swara;
   const lp = staff.prefs.lyric;
   const gp = staff.prefs.gamaka;
+  const lb = staff.prefs.label;
   const styles: string[] = [];
   if (sp.size) styles.push('--cm-max:' + num(sp.size * 1.3) + 'pt');
   if (sp.color) styles.push('--cm-swara-color:' + forDark(sp.color, DARK_INK));
@@ -143,6 +144,10 @@ function staffStyle(staff: StaffBlock): string {
   if (lp.size) styles.push('--cm-lyric-scale:' + num(lp.size / (sp.size || 10)));
   if (gp.color) styles.push('--cm-gamaka-color:' + forDark(gp.color, DARK_INK));
   if (gp.size) styles.push('--cm-gamaka-scale:' + num(gp.size / (sp.size || 10)));
+  if (lb.color) styles.push('--cm-label-color:' + forDark(lb.color, DARK_INK));
+  if (lb.size) styles.push('--cm-label-scale:' + num(lb.size / (sp.size || 10)));
+  if (lb.bold !== undefined) styles.push('--cm-label-weight:' + (lb.bold ? 700 : 400));
+  if (lb.italic !== undefined) styles.push('--cm-label-style:' + (lb.italic ? 'italic' : 'normal'));
   return styles.join(';');
 }
 
@@ -199,7 +204,7 @@ function measureAll(el: HTMLElement, reqs: Map<string, MeasureReq>): Map<string,
       r.kind === 'lyric'
         ? '<span class="cm-lyr" style="position:static;display:inline-block"><span class="cm-t ' + r.cls + '">' + r.html + '</span></span>'
         : r.kind === 'label'
-          ? '<span class="cm-label" style="position:static;display:inline-block;padding:0">' + r.html + '</span>'
+          ? '<span class="cm-label" style="position:static;display:inline-block;padding:0"><span class="cm-lt">' + r.html + '</span></span>'
           : '<span class="cm-ev" style="position:static;display:inline-block">' + r.html + '</span>';
     html += '<div class="cm-staff" style="font-size:100px;' + r.style + '">' + inner + '</div>';
   }
@@ -372,7 +377,7 @@ function renderStaff(st: StaffBlock, geo: Geometry, stretch: number): string {
     const lines = row.events.map((ev) => ev.line).filter((n): n is number => !!n);
     const from = lines.length ? ' data-from="' + Math.min(...lines) + '" data-to="' + Math.max(...lines) + '"' : '';
     html += '<div class="cm-row' + cls + '"' + from + ' style="width:' + sx(g.total) + '">';
-    if (row.label) html += '<span class="cm-label">' + esc(row.label) + '</span>';
+    if (row.label) html += '<span class="cm-label"><span class="cm-lt">' + esc(row.label) + '</span></span>';
 
     if (row.inline.length) {
       html += '<div class="cm-inline-tala">';
