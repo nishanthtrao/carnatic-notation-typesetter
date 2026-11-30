@@ -402,6 +402,10 @@ function TitleForm({ value, onClose, onApply, footer }: FormProps) {
   );
 }
 
+/** the size each kind of text has when no size is set, in the directive's own points (swaras: 14pt cap / 1.3 ≈ 10.8;
+ * lyric, gamaka and label sizes are measured against a 10pt swara, so these reproduce the usual look) */
+const PREFS_DEFAULT_PT: Record<PrefsName, string> = { SwaraPrefs: '11', LyricPrefs: '9.5', HeadingPrefs: '10.5', GamakaPrefs: '8', LabelPrefs: '10' };
+
 const PREFS_INFO: Record<PrefsName, { title: string; what: string }> = {
   SwaraPrefs: { title: 'Swara size and colour', what: 'swaras' },
   LyricPrefs: { title: 'Lyric size and colour', what: 'lyrics' },
@@ -449,7 +453,7 @@ function PrefsForm({ name, value, onClose, onApply, footer }: FormProps & { name
     <Modal title={PREFS_INFO[name].title} open onClose={onClose} footer={footer(apply)}>
       <div className="form-grid">
         <Field id="a-pref-size" label="Size (pt)">
-          <input id="a-pref-size" type="number" min="6" max="48" step="0.5" inputMode="decimal" placeholder="default" value={size} onChange={(e) => setSize(e.target.value)} aria-invalid={!ok} />
+          <input id="a-pref-size" type="number" min="6" max="48" step="0.5" inputMode="decimal" placeholder={'Default: ' + PREFS_DEFAULT_PT[name]} value={size} onChange={(e) => setSize(e.target.value)} aria-invalid={!ok} />
         </Field>
         <span />
         <div className="checks">
@@ -737,7 +741,7 @@ function HeadingForm({ kind = 'Heading', value, onClose, onApply, footer }: Form
           <input id="a-ht" type="text" value={v.text} placeholder={K.empty} onChange={(e) => set('text')(e.target.value)} autoFocus />
         </Field>
         <Field id="a-hs" label="Size (pt)">
-          <input id="a-hs" type="number" min={6} max={40} value={v.size} placeholder="default" onChange={(e) => set('size')(e.target.value)} />
+          <input id="a-hs" type="number" min={6} max={40} value={v.size} placeholder="Default: 10.5" onChange={(e) => set('size')(e.target.value)} />
         </Field>
         <Field id="a-ha" label="Align">
           <Select id="a-ha" value={v.align} onChange={set('align')} options={[['', 'default (left)'], ['left', 'Left'], ['center', 'Center'], ['right', 'Right']]} />
