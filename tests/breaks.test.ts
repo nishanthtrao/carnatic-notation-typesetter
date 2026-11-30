@@ -67,3 +67,13 @@ describe('SongBreak with a size', () => {
     expect((el.querySelector('.cm-break') as HTMLElement).style.height).toBe('2.5em');
   });
 });
+
+describe('lyrics under swaras', () => {
+  test('every syllable and filler is centred on its swara', () => {
+    const el = document.createElement('div');
+    render(parse(HEAD + ['S: s r g m p d n s', 'L: sa . ri . ga . ma .'].join('\n')), el);
+    const lyr = [...el.querySelectorAll('.cm-lyrics .cm-lyr')];
+    expect(lyr).toHaveLength(8);
+    expect(lyr.every((x) => x.classList.contains('cm-mid'))).toBe(true);
+  });
+});

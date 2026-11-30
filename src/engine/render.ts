@@ -160,6 +160,8 @@ interface EvGeo {
   x: number;
   /** the lyric lines that have a syllable under this event */
   ly?: number[];
+  /** where each of those syllables starts, from the swara's start (negative when it is wider) */
+  lyOff?: number[];
 }
 interface Cell {
   evs: NoteEvent[];
@@ -282,18 +284,23 @@ function layoutDoc(doc: NotationDoc, el: HTMLElement): Geometry {
         let natural = 0;
         for (const [n, ev] of evs.entries()) {
           const eg = evGeo.get(ev)!;
-          let start = x;
           const lyr = lyricAt.map((mp) => mp.get(+ev.t.toFixed(6)));
-          lyr.forEach((it, li) => {
-            if (it) start = Math.max(start, lyrEnd[li] || 0);
-          });
-          eg.rx = start;
+          const lw = lyr.map((it) => (it ? W(g.lyricKeys.get(it)!) : 0));
           eg.w = eg.key ? W(eg.key) : ev.kind === 'empty' ? SP.empty * (ev.text === '__' ? 2 : 1) : 0;
+          // swara and syllables share a centre: as far left as the swaras before allow, and
+          // the syllables before on each lyric line, and the start of the cell
+          let mid = x + eg.w / 2;
+          lyr.forEach((it, li) => {
+            if (it) mid = Math.max(mid, (lyrEnd[li] || 0) + lw[li] / 2);
+          });
+          const start = mid - eg.w / 2;
+          eg.rx = start;
           eg.ly = lyr.flatMap((it, li) => (it ? [li] : []));
+          eg.lyOff = lyr.map((_, li) => (eg.w - lw[li]) / 2);
           x = start + eg.w + gapAfter(ev, evs[n + 1] ?? (join ? after : undefined), SP);
           if (ev.phraseEnd && phraseEm) x += phraseEm;
           lyr.forEach((it, li) => {
-            if (it) lyrEnd[li] = start + W(g.lyricKeys.get(it)!) + SP.lyric;
+            if (it) lyrEnd[li] = mid + lw[li] / 2 + SP.lyric;
           });
           // p-- p---: each hyphen after the first adds a step of space after the swara and its lyrics
           const extra = ev.phraseEnd ? ((ev.phraseLen || 1) - 1) * ((st.phraseEnds.custom && phraseEm) || SP.phrase) : 0;
@@ -342,7 +349,7 @@ function layoutDoc(doc: NotationDoc, el: HTMLElement): Geometry {
           }
           if (!run.length) return;
           let pull = run[0].x - (tail.x + tail.w + SP.karvai);
-          for (const eg of run) for (const li of eg.ly || []) pull = Math.min(pull, eg.x - (c.x + (c.lyrEnd[li] || 0)));
+          for (const eg of run) for (const li of eg.ly || []) pull = Math.min(pull, eg.x + (eg.lyOff?.[li] ?? 0) - (c.x + (c.lyrEnd[li] || 0)));
           if (pull > 0) for (const eg of run) eg.x -= pull;
         });
       }
@@ -403,7 +410,9 @@ function renderStaff(st: StaffBlock, geo: Geometry, stretch: number): string {
       html += '<div class="cm-lyrics">';
       for (const it of line) {
         const ev = row.events.find((e) => Math.abs(e.t - it.t) < EPS);
-        html += '<span class="cm-lyr' + (it.missing ? ' cm-missing' : '') + '" style="left:' + sx(ev ? E(ev).x : 0) + '"><span class="cm-t cm-lang-' + (it.lang || 'english') + '">' + esc(it.text) + '</span></span>';
+        // each syllable, and each filler (. - _), is centred under its swara
+        const left = ev ? num(labelW + (E(ev).x - labelW) * stretch + E(ev).w / 2) + 'em' : sx(0);
+        html += '<span class="cm-lyr' + (ev ? ' cm-mid' : '') + (it.missing ? ' cm-missing' : '') + '" style="left:' + left + '"><span class="cm-t cm-lang-' + (it.lang || 'english') + '">' + esc(it.text) + '</span></span>';
       }
       html += '</div>';
     }

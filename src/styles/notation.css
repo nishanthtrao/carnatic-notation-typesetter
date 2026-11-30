@@ -351,13 +351,14 @@
   white-space: nowrap;
   color: var(--cm-lyric-color);
 }
+/* a syllable is centred under its swara */
+.cm-lyr.cm-mid { transform: translateX(-50%); }
 .cm-missing {
   color: light-dark(#c0392b, #ff6961);
   font-weight: 700;
 }
 .cm-t {
   display: inline-block;
-  padding-left: 0.06em;
   font-size: calc(var(--cm-lyric-scale) * 1em);
 }
 
