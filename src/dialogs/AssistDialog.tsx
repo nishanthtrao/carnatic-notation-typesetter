@@ -380,7 +380,7 @@ const PREFS_INFO: Record<PrefsName, { title: string; what: string }> = {
   LyricPrefs: { title: 'Lyric size and colour', what: 'lyrics' },
   HeadingPrefs: { title: 'Heading size and colour', what: 'headings (unless a heading sets its own)' },
   GamakaPrefs: { title: 'Gamaka text size and colour', what: 'text gamakas such as n(w)' },
-  LabelPrefs: { title: 'Sangati numbers', what: 'the numbers or labels written at the start of a swara line, such as S: "1."' },
+  LabelPrefs: { title: 'Sangati numbers', what: 'sangati numbers and other labels at the start of a swara line (S: "1." …),' },
 };
 
 /** Any CSS colour -> #rrggbb for <input type="color"> (null if it isn't a colour). */
