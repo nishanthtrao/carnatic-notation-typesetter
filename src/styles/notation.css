@@ -24,6 +24,7 @@
   --cm-label-scale: 1;
   --cm-label-weight: 400;
   --cm-label-style: italic;
+  --cm-label-line: none;
   --cm-max: 14pt;
   --cm-k: 2;
   --cm-latin: 'Noto Serif', 'Gentium Plus', Georgia, 'Times New Roman', serif;
@@ -160,6 +161,7 @@
   font-size: calc(var(--cm-label-scale) * 1em);
   font-style: var(--cm-label-style);
   font-weight: var(--cm-label-weight);
+  text-decoration: var(--cm-label-line);
   color: var(--cm-label-color);
 }
 .has-gamaka .cm-label { top: 1.3em; }

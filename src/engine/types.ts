@@ -128,9 +128,10 @@ export interface Row {
 export interface Prefs {
   size?: number;
   color?: string;
-  /** LabelPrefs only: Bold, and Italic or Upright */
+  /** LabelPrefs only: Bold, Italic and Underline, each off unless written */
   bold?: boolean;
   italic?: boolean;
+  underline?: boolean;
 }
 
 export interface PhraseEnds {

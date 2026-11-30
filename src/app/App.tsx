@@ -31,6 +31,7 @@ import { desk, inFrame, type DesktopFile } from '../lib/desktop';
 import { readShareHash, SharedLinkTooLarge } from '../lib/share';
 import { canPickFiles, downloadText, pickFileToOpen, pickFileToSave, writeFile, type FileHandle } from '../lib/files';
 import { KEYS, store } from '../lib/storage';
+import { IS_DEV } from '../lib/channel';
 import APP_ICON from '../assets/app-icon.png';
 
 type DialogName = 'new' | 'examples' | 'share' | 'photo' | 'settings' | 'copy' | 'about' | 'letters' | 'history' | null;
@@ -207,7 +208,7 @@ function Editor({ initial }: { initial: Initial }) {
   }, [text, autoUpdate, update]);
 
   useEffect(() => {
-    document.title = doc.title ? doc.title + ' · Carnatic Notation' : 'Carnatic Music Notation Typesetter';
+    document.title = (IS_DEV ? 'Dev · ' : '') + (doc.title ? doc.title + ' · Carnatic Notation' : 'Carnatic Music Notation Typesetter');
     let el = document.getElementById('pageStyle');
     if (!el) {
       el = document.createElement('style');
@@ -523,8 +524,11 @@ function Editor({ initial }: { initial: Initial }) {
           </button>
           <div className="tb-names">
             <div className="tb-title">
-              {docState.name || 'Untitled'}
-              {docState.dirty && <span className="tb-edited"> — Edited</span>}
+              <span className="tb-name">
+                {docState.name || 'Untitled'}
+                {docState.dirty && <span className="tb-edited"> — Edited</span>}
+              </span>
+              {IS_DEV && <span className="channel-badge" title="The test version, where changes are tried before they reach the main site">Dev</span>}
             </div>
             <div className="tb-sub">Carnatic Notation Typesetter</div>
           </div>
