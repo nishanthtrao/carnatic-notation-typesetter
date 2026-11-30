@@ -61,13 +61,32 @@ npm run app          # build and run the desktop app
 The site is a static build in `dist/`.
 
 - **Render (set up):** `render.yaml` is a Blueprint for a free **static site** on Render's CDN: always on, no cold starts. On [render.com](https://render.com), choose **New → Blueprint** and pick this repository.
-- **Deploying:** every merge or push to `main` runs `.github/workflows/deploy.yml`: the tests and the build, then Render's deploy hook, then it waits until the live site shows the new version (a red ✗ in the Actions tab if anything fails). One-time setup: copy the deploy hook URL from the Render service's Settings into a GitHub repository secret named `RENDER_DEPLOY_HOOK`. It can also be run by hand: Actions → Deploy → Run workflow.
+- **Deploying:** every merge or push to `main` or `dev` runs `.github/workflows/deploy.yml`: the tests and the build, then Render's deploy hook, then it waits until the live site shows the new version (a red ✗ in the Actions tab if anything fails). One-time setup: copy each Render service's deploy hook URL (Settings → Deploy Hook) into a GitHub repository secret: `RENDER_DEPLOY_HOOK` for the stable site, `RENDER_DEV_DEPLOY_HOOK` for the dev site. It can also be run by hand: Actions → Deploy → Run workflow.
 - **Docker anywhere** (the site in an nginx container, for hosts that run containers): `docker build -t cmnt .` then `docker run --rm -p 8080:10000 cmnt`, and open http://localhost:8080. The container listens on `$PORT` (default 10000) and answers `/healthz` for health checks.
 - **GitHub Pages:** go to **Settings → Pages**, set **Source** to **GitHub Actions**, then run **Actions → Website → Run workflow** (`.github/workflows/pages.yml`).
 - **Netlify / Cloudflare Pages:** build command `npm run build`, output directory `dist`.
 - **Any other host (e.g. freepgs):** run `npm run build` and upload the contents of `dist/`. To keep the old address working, upload into `cmntv15b/cmnt/` and add a `newsong.html` containing `<meta http-equiv="refresh" content="0; url=index.html">`.
 
 The build uses relative paths, so it works in any folder.
+
+## Stable and dev sites
+
+There are two copies of the site:
+
+| Site | Branch | Address | For |
+|---|---|---|---|
+| Stable | `main` | https://carnatic-typesetter.onrender.com | everyone |
+| Dev | `dev` | https://carnatic-typesetter-dev.onrender.com | trying changes before they go out |
+
+The dev site shows an orange **Dev** badge next to the app's name and "Dev ·" in the window title. Each site keeps its own saved settings and offline copy, since they are different addresses.
+
+How a change goes out:
+
+1. Each change is made on its own branch, with a pull request into **`dev`**.
+2. Once merged, it is live on the dev site, to try and to share with testers.
+3. When the dev site is ready to go out, open a pull request from **`dev` into `main`** and merge it. The stable site then updates.
+
+A small fix can still go straight to `main`. Merge `main` back into `dev` afterwards so the two stay in step.
 
 ## Install and offline
 

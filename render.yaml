@@ -1,5 +1,10 @@
 # Render Blueprint: Render -> New -> Blueprint -> pick this repository.
 #
+# Two copies of the site:
+#   carnatic-typesetter      the stable site, built from main
+#   carnatic-typesetter-dev  the dev site, built from the dev branch, where
+#                            changes are tried before they go to main
+#
 # A free static site on Render's CDN: always on (no sleeping, no cold start).
 # Deploys are started by GitHub on every merge to main, through the service's
 # deploy hook (.github/workflows/deploy.yml), after the tests pass there.
@@ -15,17 +20,18 @@ services:
     runtime: static
     buildCommand: npm ci --ignore-scripts --no-audit --no-fund && npm test && npm run build
     staticPublishPath: ./dist
+    branch: main
     envVars:
       - key: NODE_VERSION
         value: "22"
       - key: ELECTRON_SKIP_BINARY_DOWNLOAD
         value: "1"
-    routes:
+    routes: &routes
       # old address of the v1.5 site
       - type: redirect
         source: /newsong.html
         destination: /
-    headers:
+    headers: &headers
       - path: /*
         name: X-Content-Type-Options
         value: nosniff
@@ -60,3 +66,20 @@ services:
       - path: /sw.js
         name: Cache-Control
         value: no-cache
+
+  # The dev site: the same build from the dev branch, marked "Dev" in the app.
+  - type: web
+    name: carnatic-typesetter-dev
+    runtime: static
+    branch: dev
+    buildCommand: npm ci --ignore-scripts --no-audit --no-fund && npm test && npm run build
+    staticPublishPath: ./dist
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: ELECTRON_SKIP_BINARY_DOWNLOAD
+        value: "1"
+      - key: VITE_CHANNEL
+        value: dev
+    routes: *routes
+    headers: *headers
