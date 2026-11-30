@@ -131,7 +131,8 @@ button { font: inherit; color: inherit; }
   font-weight: 500;
   color: var(--label);
 }
-.segmented button[aria-selected='true'] {
+.segmented button[aria-selected='true'],
+.segmented button[aria-checked='true'] {
   background: var(--surface);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
 }
@@ -1368,6 +1369,21 @@ select optgroup {
 }
 .dlg .text-btn:hover:not(:disabled) { background: var(--fill); }
 .dlg .text-btn:disabled { opacity: 0.45; cursor: default; }
+
+/* Tala form: kind of tala as tabs, then lists with a tick; jāti and nadai as segmented controls */
+.dlg .tala-tabs { display: flex; width: 100%; margin-bottom: 14px; }
+.dlg .tala-tabs button { flex: 1; padding: 5px 6px; }
+.form-section + .form-section { margin-top: 18px; }
+.list-tick { flex: none; display: grid; place-items: center; color: var(--accent); }
+.list-tick .ico { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.list-inline-field { padding: 0 12px 10px 14px; }
+.list-inline-field input { width: 100%; }
+.dlg .seg-fill { display: flex; width: 100%; }
+.dlg .seg-fill button { flex: 1; min-width: 0; padding: 5px 2px 4px; display: flex; flex-direction: column; align-items: center; gap: 0; font-size: 12.5px; line-height: 1.2; }
+.dlg .seg-fill button small { font-size: 10.5px; font-weight: 400; color: var(--label-2); }
+.form-error { color: var(--danger, #d70015); }
+.list-switch { padding-left: 28px; cursor: pointer; border-top: 0.5px solid var(--separator); }
+.list-switch:hover { background: none; }
 .tb-title:has(.channel-badge) { display: flex; align-items: center; min-width: 0; }
 .tb-title:has(.channel-badge) .tb-name { overflow: hidden; text-overflow: ellipsis; }
 .channel-badge {
