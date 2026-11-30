@@ -179,11 +179,15 @@ function Editor({ initial }: { initial: Initial }) {
     return (m && m[1].trim()) || 'Untitled';
   };
 
+  const shown = useRef({ name: '', dirty: false, path: null as string | null });
   const notifyState = useCallback(() => {
     store.set(KEYS.draftMeta, JSON.stringify({ path: file.current?.path ?? null, dirty: dirty.current }));
-    const name = displayName();
-    setDocState({ name, dirty: dirty.current });
-    desk?.setState({ dirty: dirty.current, path: file.current?.path ?? null, name });
+    const next = { name: displayName(), dirty: dirty.current, path: file.current?.path ?? null };
+    const was = shown.current;
+    if (was.name === next.name && was.dirty === next.dirty && was.path === next.path) return;
+    shown.current = next;
+    setDocState({ name: next.name, dirty: next.dirty });
+    desk?.setState(next);
   }, []);
 
   // ---- parsing (debounced while typing) -----------------------------------------
@@ -198,6 +202,7 @@ function Editor({ initial }: { initial: Initial }) {
   useEffect(() => {
     const t = setTimeout(() => {
       if (autoUpdate) update();
+      notifyState(); // the name in the title bar follows the Title line
       store.set(KEYS.draft, text);
       store.set(KEYS.draftMeta, JSON.stringify({ path: file.current?.path ?? null, dirty: dirty.current }));
       // version history: one automatic version per few minutes of work
@@ -205,7 +210,7 @@ function Editor({ initial }: { initial: Initial }) {
       if (desk && dirty.current) desk.saveDraft(text);
     }, 300);
     return () => clearTimeout(t);
-  }, [text, autoUpdate, update]);
+  }, [text, autoUpdate, update, notifyState]);
 
   useEffect(() => {
     document.title = (IS_DEV ? 'Dev · ' : '') + (doc.title ? doc.title + ' · Carnatic Notation' : 'Carnatic Music Notation Typesetter');
