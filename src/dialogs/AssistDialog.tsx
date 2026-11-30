@@ -290,12 +290,7 @@ function SongBreakForm({ value, onClose, onApply, footer }: FormProps) {
           </div>
         </Field>
       </div>
-      <p className="hint">Ends the line, leaves a gap and starts the tala cycle again, so the parts of a song stand apart. The gap is there before a heading too.</p>
-      <p className="hint">Leave the gap empty for the usual 24 pixels, about one blank line. You can also type it straight into the editor, such as <code>SongBreak: 40</code> or <code>SongBreak: 10mm</code>.</p>
-      <p className="hint">
-        <b>For the whole document:</b> write <code>SongBreak: 40</code> at the top with the other settings, before the first heading or swara line. Every plain <code>SongBreak</code> then uses that gap,
-        and a size written further down is just for that one break.
-      </p>
+      <p className="hint">At the top of the document, with the other settings, this size is used for every song break. Further down, it is for this break only.</p>
     </Modal>
   );
 }
@@ -316,8 +311,7 @@ function LyricGapForm({ value, onClose, onApply, footer }: FormProps) {
           </div>
         </Field>
       </div>
-      <p className="hint">Adds the same space between every swara line and the sahitya under it, all through the document, so put it at the top with the other settings.</p>
-      <p className="hint">0 is the usual spacing. A negative number, down to −8, brings the sahitya closer.</p>
+      <p className="hint">Applies to the whole document. A negative number brings the sahitya closer.</p>
     </Modal>
   );
 }
