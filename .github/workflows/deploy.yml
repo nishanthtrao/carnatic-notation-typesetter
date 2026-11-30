@@ -1,25 +1,30 @@
-# Deploys the website to Render every time main changes (a merge or a push),
-# once the tests and the build pass, then waits until the new version is live.
+# Deploys the website to Render once the tests and the build pass, then waits
+# until the new version is live:
+#   main -> the stable site (carnatic-typesetter)
+#   dev  -> the dev site (carnatic-typesetter-dev), where changes are tried first
 #
 # Render only deploys by itself for services connected through its GitHub
 # integration. This service was set up from the repository's public address,
 # so GitHub tells Render to deploy, through the service's deploy hook.
 #
-# One-time setup:
-#   1. Render: carnatic-typesetter -> Settings -> Deploy Hook -> copy the URL.
+# One-time setup, for each site:
+#   1. Render: the service -> Settings -> Deploy Hook -> copy the URL.
 #   2. GitHub: repository Settings -> Secrets and variables -> Actions ->
-#      New repository secret. Name: RENDER_DEPLOY_HOOK, value: that URL.
+#      New repository secret. Name: RENDER_DEPLOY_HOOK (stable site) or
+#      RENDER_DEV_DEPLOY_HOOK (dev site), value: that URL.
+#   If Render gave the dev site a different address, add a repository
+#   variable DEV_SITE with it (Variables tab, same page).
 # The URL is a key: anyone who has it can start deploys. Keep it in the secret
 # only; if it leaks, regenerate it in Render and update the secret.
 name: Deploy
 
 on:
   push:
-    branches: [main]
-  # Pull requests into main are tested too (not deployed), so that a ruleset
-  # can require "Test and build" to pass before anything is merged.
+    branches: [main, dev]
+  # Pull requests into main and dev are tested too (not deployed), so that a
+  # ruleset can require "Test and build" to pass before anything is merged.
   pull_request:
-    branches: [main]
+    branches: [main, dev]
   workflow_dispatch: # also from the Actions tab: Deploy -> Run workflow
 
 permissions:
@@ -28,11 +33,11 @@ permissions:
 # One deploy at a time; a merge made while one is running waits its turn.
 # A pull request's newer push replaces its older test run.
 concurrency:
-  group: ${{ github.event_name == 'pull_request' && format('test-{0}', github.ref) || 'deploy' }}
+  group: ${{ github.event_name == 'pull_request' && format('test-{0}', github.ref) || format('deploy-{0}', github.ref_name) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  SITE: https://carnatic-typesetter.onrender.com
+  SITE: ${{ github.ref_name == 'dev' && (vars.DEV_SITE || 'https://carnatic-typesetter-dev.onrender.com') || 'https://carnatic-typesetter.onrender.com' }}
 
 jobs:
   test:
@@ -49,7 +54,10 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm test
+      # the dev site is built with VITE_CHANNEL=dev (render.yaml); build the same here so the fingerprints match
       - run: npm run build
+        env:
+          VITE_CHANNEL: ${{ github.ref_name == 'dev' && 'dev' || '' }}
       # The build's own fingerprint, which the live site shows once it has this version.
       - id: version
         run: echo "version=$(grep -oP "VERSION = '\K[^']+" dist/sw.js)" >> "$GITHUB_OUTPUT"
@@ -62,11 +70,13 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Ask Render to deploy
+        id: hook
         env:
-          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+          HOOK: ${{ github.ref_name == 'dev' && secrets.RENDER_DEV_DEPLOY_HOOK || secrets.RENDER_DEPLOY_HOOK }}
+          NAME: ${{ github.ref_name == 'dev' && 'RENDER_DEV_DEPLOY_HOOK' || 'RENDER_DEPLOY_HOOK' }}
         run: |
           if [ -z "$HOOK" ]; then
-            echo "::error title=Deploy hook missing::Add the RENDER_DEPLOY_HOOK secret (see the top of .github/workflows/deploy.yml)."
+            echo "::error title=Deploy hook missing::Add the $NAME secret (see the top of .github/workflows/deploy.yml)."
             exit 1
           fi
           curl --fail --silent --show-error --max-time 30 -X POST "$HOOK" -o /dev/null

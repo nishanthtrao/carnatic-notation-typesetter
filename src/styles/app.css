@@ -1368,3 +1368,17 @@ select optgroup {
 }
 .dlg .text-btn:hover:not(:disabled) { background: var(--fill); }
 .dlg .text-btn:disabled { opacity: 0.45; cursor: default; }
+.tb-title:has(.channel-badge) { display: flex; align-items: center; min-width: 0; }
+.tb-title:has(.channel-badge) .tb-name { overflow: hidden; text-overflow: ellipsis; }
+.channel-badge {
+  flex: none;
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--orange, #ff9500);
+  color: #fff;
+  font: 600 10px/16px var(--font);
+  letter-spacing: 0.02em;
+  vertical-align: 1px;
+}
