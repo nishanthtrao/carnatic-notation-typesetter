@@ -1124,11 +1124,27 @@ select optgroup {
 .chat-explain p { margin: 8px 0 0; }
 .chat-explain b { color: var(--label); }
 
-.chat-steps { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 14px; }
-.chat-steps > li { padding-left: 4px; }
-.chat-steps > li::marker { font-weight: 600; color: var(--accent); }
-.chat-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-.chat-actions button, .chat-app, .inline-btn {
+/* Scan with an AI app: numbered steps, plain buttons; the footer holds the one prominent action */
+.chat-steps { margin: 0; padding: 0; list-style: none; counter-reset: chat-step; display: flex; flex-direction: column; gap: 18px; }
+.chat-steps > li { position: relative; padding-left: 34px; counter-increment: chat-step; }
+.chat-steps > li::before {
+  content: counter(chat-step);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--fill);
+  color: var(--label-2);
+  font: 600 12px/22px var(--font);
+  text-align: center;
+}
+.chat-step-title { margin: 1px 0 2px; font-size: 14px; font-weight: 600; color: var(--label); }
+.chat-step-text { margin: 0; font-size: 13px; color: var(--label-2); }
+.chat-tip { margin: 8px 0 0; font-size: 12px; color: var(--label-2); }
+.chat-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.chat-actions button, .chat-app, .inline-btn, .chat-actions .popup {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -1138,20 +1154,28 @@ select optgroup {
   border-radius: var(--radius-sm);
   background: var(--fill);
   color: var(--label);
-  font-size: 13px;
-  font-weight: 500;
+  font: 500 13px var(--font);
   text-decoration: none;
 }
-.chat-actions button:hover, .chat-app:hover, .inline-btn:hover { background: var(--fill-2); }
-.chat-actions button:first-child { background: var(--accent); color: var(--on-accent); font-weight: 600; }
-.chat-actions button:first-child:hover { background: var(--accent-hover); }
-.chat-actions button.done { background: var(--green); }
+.chat-actions button:hover, .chat-app:hover, .inline-btn:hover, .chat-actions .popup:hover { background: var(--fill-2); }
+.chat-actions button.done { background: var(--green); color: #fff; }
 .chat-actions .ico { width: 15px; height: 15px; }
-.dlg a.chat-app { color: var(--accent); }
+.dlg a.chat-app { color: var(--label); }
+/* the AI-app choice: a pop-up button like the others, with a chevron */
+.chat-actions .popup {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 30px;
+  background-image: linear-gradient(45deg, transparent 50%, var(--label-2) 50%), linear-gradient(135deg, var(--label-2) 50%, transparent 50%);
+  background-position: calc(100% - 15px) 52%, calc(100% - 10px) 52%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+  background-color: var(--fill);
+}
 .chat-prompt { margin-top: 8px; }
 .chat-prompt summary { font-size: 12.5px; color: var(--label-2); cursor: default; }
 .chat-prompt textarea { margin-top: 6px; font-size: 11px; }
-.chat-reply { margin-top: 8px; min-height: 150px; }
+.chat-reply { margin-top: 10px; min-height: 120px; }
 .inline-btn { min-height: 24px; padding: 2px 10px; font-size: 12.5px; background: var(--surface); }
 
 /* ---- Guided tour ---- */
@@ -1195,10 +1219,6 @@ select optgroup {
 .tour-foot button.tour-skip { background: none; color: var(--label-2); padding: 4px 6px; }
 @media (prefers-reduced-motion: reduce) { .tour-shade, .tour-card { transition: none; } }
 @media print { .tour { display: none !important; } }
-.dlg a.chat-app.primary-link { background: var(--accent); color: var(--on-accent); font-weight: 600; }
-.dlg a.chat-app.primary-link:hover { background: var(--accent-hover); }
-.chat-switch { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--label-2); }
-.chat-switch select { min-height: 28px; font-size: 13px; }
 
 /* Read Photo: optional hints folded away */
 .dlg details.more-details {
