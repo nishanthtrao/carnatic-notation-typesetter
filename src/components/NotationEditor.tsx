@@ -424,6 +424,16 @@ export const NotationEditor = forwardRef<EditorHandle, Props>(function NotationE
           if (e.relatedTarget) hideTip();
           reportLine(false);
         }}
+        onDrop={(e) => {
+          // dropped text is held to the same limit as pasted text (files go to the window's handler)
+          if (e.dataTransfer.files.length) return;
+          const el0 = e.currentTarget;
+          const dropped = e.dataTransfer.getData('text/plain');
+          if (el0.value.length + dropped.length > MAX_NOTATION_BYTES) {
+            e.preventDefault();
+            onPasteRefused?.();
+          }
+        }}
         onPaste={(e) => {
           const original = e.clipboardData.getData('text/plain');
           const el0 = e.currentTarget;

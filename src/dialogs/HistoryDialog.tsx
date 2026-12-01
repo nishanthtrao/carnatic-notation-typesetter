@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Modal } from '../components/Modal';
 import { Icon } from '../components/Icons';
 import { parse, render } from '../engine';
+import { MAX_NOTATION_BYTES } from '../lib/files';
 import { clearHistory, EVERY_MINUTES, loadHistory, MAX_VERSIONS, type Snapshot } from '../lib/history';
 
 const day = (t: number) => {
@@ -32,7 +33,10 @@ function changes(from: string, to: string): string {
 function SheetPreview({ text }: { text: string }) {
   const el = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (el.current) render(parse(text), el.current, { emptyText: 'This version is empty.' });
+    if (!el.current) return;
+    // a version longer than the app takes in would take minutes to draw
+    if (text.length > MAX_NOTATION_BYTES) el.current.textContent = 'This version is too long to open here. You can download it as a file.';
+    else render(parse(text), el.current, { emptyText: 'This version is empty.' });
   }, [text]);
   return <div ref={el} className="history-sheet" />;
 }
@@ -90,7 +94,7 @@ export function HistoryDialog({ open, onClose, current, onRestore }: { open: boo
           </button>
           {list.length > 0 && (
             <button type="button" className="primary" disabled={!sel || sel.text === current} onClick={() => sel && onRestore(sel)}>
-              Restore this version
+              {sel && sel.text.length > MAX_NOTATION_BYTES ? 'Download this version' : 'Restore this version'}
             </button>
           )}
         </>
