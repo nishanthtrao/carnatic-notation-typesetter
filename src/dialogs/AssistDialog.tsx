@@ -521,13 +521,14 @@ function SongInfoForm({ value, onClose, onApply, footer }: FormProps) {
   const [raga, setRaga] = useState(side(rw));
   const [lines, setLines] = useState(rw.includes('oneline') ? 'OneLine' : rw.includes('twolines') ? 'TwoLines' : 'Lines');
   const [short, setShort] = useState(rw.includes('short') || parts.some((w) => w.length === 1 && w[0] === 'short'));
+  const [mela, setMela] = useState(!rw.includes('nomela'));
   const [tala, setTala] = useState(side(find(/^tala/)));
   const sizeNow = Number((find(/^size$/)[1] || '').replace(/pt$/, ''));
   const [size, setSize] = useState(sizeNow >= 6 && sizeNow <= 40 ? String(sizeNow) : '');
   const sizeOk = !size.trim() || (Number(size) >= 6 && Number(size) <= 40);
   const apply = () =>
     sizeOk &&
-    onApply('SongInfo: Composer ' + composer + ', Raga ' + raga + ' ' + lines + (short ? ' Short' : '') + ', Tala ' + tala + (size.trim() ? ', Size ' + Number(size) : ''));
+    onApply('SongInfo: Composer ' + composer + ', Raga ' + raga + ' ' + lines + (short ? ' Short' : '') + (mela ? '' : ' NoMela') + ', Tala ' + tala + (size.trim() ? ', Size ' + Number(size) : ''));
   return (
     <Modal title="Song details" open onClose={onClose} footer={footer(apply)}>
       <div className="form-grid">
@@ -543,6 +544,7 @@ function SongInfoForm({ value, onClose, onApply, footer }: FormProps) {
         <span />
         <div className="checks">
           <Check checked={short} onChange={setShort}>Short scale labels (Ar / Av, or <span className="kn-sample">ಆ / ಅ</span>)</Check>
+          <Check checked={mela} onChange={setMela}>Melakarta after the raga</Check>
         </div>
         <Field id="a-si-tala" label="Tala">
           <Select id="a-si-tala" value={tala} onChange={setTala} options={SIDES} />

@@ -450,7 +450,9 @@ function renderMeta(b: MetaBlock): string {
   const value = (it: MetaItem) =>
     it.swaras && it.swaras.length
       ? '<span class="cm-meta-nw">' + inlineSwaras(it.swaras, it.lang) + '</span>'
-      : '<span class="cm-meta-nw' + langCls(it) + '">' + esc(it.text ?? it.value) + '</span>';
+      : '<span class="cm-meta-nw' + langCls(it) + '">' + esc(it.text ?? it.value) + '</span>' +
+        // the raga's melakarta, in brackets after its name (may go to the next line)
+        (it.note && layout.mela !== false ? ' <span class="cm-meta-note cm-meta-nw' + langCls(it) + '">(' + esc(it.note) + ')</span>' : '');
   const label = (it: MetaItem) => '<span class="cm-meta-k' + langCls(it) + '">' + esc(layout.short && it.short ? it.short : it.label) + '</span>';
   // one row: the first item's label in the label column, any others run on after its value
   const row = (group: MetaItem[]) =>

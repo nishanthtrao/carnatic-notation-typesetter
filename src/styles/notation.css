@@ -134,6 +134,10 @@
 .cm-meta-v {
   font-weight: 600;
 }
+/* the raga's melakarta after its name: plain, not bold */
+.cm-meta-note {
+  font-weight: 400;
+}
 .cm-inline .cm-g {
   margin: 0 0.12em;
 }

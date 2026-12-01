@@ -8,6 +8,7 @@
  * Implements the input format of Carnatic Music Notation Typesetter v1.5
  * Beta (see docs/manual.html), plus a few extensions marked as such there.
  */
+import { melaInfo } from './ragaMela';
 import { formatText, parseHeading, SAFE_COLOR, splitAttrs } from './heading';
 import { layoutSegment, type Segment } from './layout';
 import { parseMargin, parseMargins } from './page';
@@ -45,6 +46,15 @@ const META_NATIVE: Partial<Record<Lang, Record<'raga' | 'aro' | 'ava' | 'compose
   tamil: { raga: 'ராகம்', aro: 'ஆரோகணம்', ava: 'அவரோகணம்', composer: 'இயற்றியவர்', tala: 'தாளம்' },
   malayalam: { raga: 'രാഗം', aro: 'ആരോഹണം', ava: 'അവരോഹണം', composer: 'രചന', tala: 'താളം' },
   devanagari: { raga: 'राग', aro: 'आरोहण', ava: 'अवरोहण', composer: 'रचना', tala: 'ताल' },
+};
+/** The words for a melakarta and a janya raga, in each script (roman: as in English writing). */
+const MELA_WORDS: Record<string, { melakarta: string; janya: string }> = {
+  english: { melakarta: 'melakarta', janya: 'janya' },
+  kannada: { melakarta: 'ಮೇಳಕರ್ತ', janya: 'ಜನ್ಯ' },
+  telugu: { melakarta: 'మేళకర్త', janya: 'జన్య' },
+  tamil: { melakarta: 'மேளகர்த்தா', janya: 'ஜன்யம்' },
+  malayalam: { melakarta: 'മേളകർത്താ', janya: 'ജന്യം' },
+  devanagari: { melakarta: 'मेलकर्ता', janya: 'जन्य' },
 };
 /** Short labels for the scale (SongInfo … Short): Ar / Av in roman letters, the long and short a in a script. */
 const SCALE_SHORT: Partial<Record<Lang, { aro: string; ava: string }>> = {
@@ -346,6 +356,18 @@ function parseUnsafe(input: string): NotationDoc {
     const kind = META_KIND[key];
     if (kind === 'aro' || kind === 'ava') item.short = (SCALE_SHORT[st.lang.lang] || { aro: 'Ar', ava: 'Av' })[kind];
     if (st.lang.lang !== 'english' && !SWARA_META.has(key)) item.text = transliterate(val, st.lang);
+    // the raga's melakarta: "15 melakarta", "28 Harikāmbhōji janya" (not when the line already says something in brackets)
+    if (kind === 'raga' && !/[()]/.test(val)) {
+      const m = melaInfo(val);
+      if (m) {
+        const words = MELA_WORDS[st.lang.lang] || MELA_WORDS.english;
+        // a nasal before a consonant is written with the anusvara, as books do (ಹರಿಕಾಂಭೋಜಿ, not ಹರಿಕಾಮ್ಭೋಜಿ)
+        // (and so is a final m: ಧೀರಶಂಕರಾಭರಣಂ)
+        const typed = m.parentTyped.replace(/[nmN](?=(?:k|g|c|j|T|D|t|d|p|b|s|S|h))/g, 'M').replace(/(?<=[aeiouAEIOU])m\b/g, 'M');
+        const parent = st.lang.lang === 'english' ? m.parentName : transliterate(typed, st.lang);
+        item.note = m.melakarta ? m.mela + ' ' + words.melakarta : m.mela + ' ' + parent + ' ' + words.janya;
+      }
+    }
     if (SWARA_META.has(key)) {
       item.swaras = [];
       for (const t of tokenizeSwaraLine(val).tokens) {
@@ -779,10 +801,11 @@ function parseUnsafe(input: string): NotationDoc {
               else if (group === 'raga' && w === 'twolines') next.ragaLines = 'two';
               else if (group === 'raga' && w === 'oneline') next.ragaLines = 'one';
               else if (group === 'raga' && (w === 'short' || w === 'long')) next.short = w === 'short';
+              else if (group === 'raga' && (w === 'mela' || w === 'nomela')) next.mela = w === 'mela';
               else bad = true;
             }
           }
-          if (bad) warn(no, 'SongInfo should look like "SongInfo: Composer Right, Raga Left TwoLines, Tala Right" (Left, Center or Right; for the raga also Lines, TwoLines or OneLine, and Short for Ar / Av; and Size 11 for the text size)');
+          if (bad) warn(no, 'SongInfo should look like "SongInfo: Composer Right, Raga Left TwoLines, Tala Right" (Left, Center or Right; for the raga also Lines, TwoLines or OneLine, Short for Ar / Av, and NoMela to leave out the melakarta; and Size 11 for the text size)');
           st.metaLayout = next;
           const open = metaBlock as MetaBlock | null;
           if (open) open.layout = { ...next };
