@@ -57,9 +57,9 @@ export function LettersDialog({
 
       {ctx.word && variants.length > 1 && !query && (
         <section className="letters-variants">
-          <h4>
+          <h3>
             Other spellings of <code>{ctx.word.text}</code>
-          </h4>
+          </h3>
           <div className="variant-chips" role="list">
             {variants.map((vr) => (
               <button
@@ -82,7 +82,7 @@ export function LettersDialog({
       <div className="letter-groups">
         {groups.map((g) => (
           <section key={g.id} className="letter-group">
-            <h4>{g.title}</h4>
+            <h3>{g.title}</h3>
             {g.units.map((u) => {
               const rare = !latin && u.native && !u.native.includes(lang);
               return (

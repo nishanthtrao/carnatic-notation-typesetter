@@ -349,13 +349,17 @@ export function PhotoImportDialog({ open, onClose, onOpenSettings, settingsVersi
   }
 
   // ---- chat app ------------------------------------------------------------------
+  // Three short steps. The only prominent button is the one that finishes the job
+  // (Check the notation); every other action is a plain button.
   if (step.kind === 'chat') {
+    const attach = pdfNames.length
+      ? (pdfNames.length > 1 ? 'your PDFs' : '“' + pdfNames[0] + '”') + (pages.some((p) => !p.pdf) ? ' and your photos, in order,' : '')
+      : pages.length > 1 ? 'your ' + pages.length + ' photos, in order,' : 'your photo';
     return (
       <Modal
-        title={step.followUp ? 'Ask for corrections' : 'Read it in your AI app'}
+        title={step.followUp ? 'Ask for corrections' : 'Scan with your AI app'}
         open={open}
         onClose={close}
-        wide
         footer={
           <>
             <button type="button" onClick={() => setStep({ kind: 'pick' })}>Back</button>
@@ -368,13 +372,15 @@ export function PhotoImportDialog({ open, onClose, onOpenSettings, settingsVersi
         <ol className="chat-steps">
           {step.followUp ? (
             <li>
-              <b>{copied === 'fix' ? 'The correction request is copied.' : 'Copy the correction request.'}</b> Paste it into the same chat as before and send it.
-              {copied === 'failed' && <span className="err-text"> Copying didn’t work here; go back and try again.</span>}
+              <p className="chat-step-title">{copied === 'fix' ? 'The correction request is copied' : 'Copy the correction request'}</p>
+              <p className="chat-step-text">Paste it into the same chat as before and send it.</p>
+              {copied === 'failed' && <p className="err-text">Copying didn’t work here. Go back and try again.</p>}
             </li>
           ) : (
             <>
               <li>
-                <b>Copy the instructions.</b> They tell the AI exactly how to write the notation for this typesetter.
+                <p className="chat-step-title">Copy the instructions</p>
+                <p className="chat-step-text">They tell the AI how to write notation for this typesetter.</p>
                 <div className="chat-actions">
                   <button type="button" className={copied === 'prompt' ? 'done' : ''} onClick={copyPrompt}>
                     <Icon name={copied === 'prompt' ? 'check' : 'copy'} />
@@ -383,7 +389,7 @@ export function PhotoImportDialog({ open, onClose, onOpenSettings, settingsVersi
                   {canShare && (
                     <button type="button" onClick={share}>
                       <Icon name="share" />
-                      Send photo{pages.length > 1 ? 's' : ''} to an app
+                      Send {pages.length > 1 ? 'photos' : 'photo'} to an app
                     </button>
                   )}
                 </div>
@@ -394,17 +400,17 @@ export function PhotoImportDialog({ open, onClose, onOpenSettings, settingsVersi
                 </details>
               </li>
               <li>
-                <b>{app.url ? 'Open ' + app.name : 'Open your AI app'}</b> in a new chat, attach{' '}
-                {pdfNames.length
-                  ? (pdfNames.length > 1 ? 'your PDFs' : '“' + pdfNames[0] + '”') + (pages.some((p) => !p.pdf) ? ' and your photos (in order)' : '')
-                  : pages.length > 1 ? 'your ' + pages.length + ' photos (in order)' : 'your photo'}{' '}
-                and paste the instructions.
-                {pdfNames.length > 0 && <> If the app says it can’t see what’s in the PDF, attach the page images instead (<b>Save page images</b> below).</>}{' '}
-                If the app lets you choose a model, pick its most capable one, or one that thinks or reasons before answering: it reads handwriting much better.
+                <p className="chat-step-title">Start a new chat in your AI app</p>
+                <p className="chat-step-text">Attach {attach} and paste the instructions.</p>
                 <div className="chat-actions">
+                  <select className="popup" value={app.id} onChange={(e) => pickApp(e.target.value)} aria-label="AI app">
+                    {CHAT_APPS.map((a) => (
+                      <option key={a.id} value={a.id}>{a.name}</option>
+                    ))}
+                  </select>
                   {app.url && (
-                    <a className="chat-app primary-link" href={app.url} target="_blank" rel="noopener">
-                      Open {app.name} ↗
+                    <a className="chat-app" href={app.url} target="_blank" rel="noopener">
+                      Open {app.name} <span aria-hidden="true">↗</span>
                     </a>
                   )}
                   {pdfNames.length > 0 && (
@@ -413,23 +419,20 @@ export function PhotoImportDialog({ open, onClose, onOpenSettings, settingsVersi
                       Save page images
                     </button>
                   )}
-                  <label className="chat-switch">
-                    {app.url ? 'or use' : 'Use'}{' '}
-                    <select value={app.id} onChange={(e) => pickApp(e.target.value)} aria-label="AI app">
-                      {CHAT_APPS.map((a) => (
-                        <option key={a.id} value={a.id}>{a.name}</option>
-                      ))}
-                    </select>
-                  </label>
                 </div>
+                <p className="chat-tip">
+                  Choose the app’s most capable model: it reads handwriting better.
+                  {pdfNames.length > 0 && ' If it can’t read the PDF, attach the page images instead.'}
+                </p>
               </li>
             </>
           )}
           <li>
-            <b>Copy the whole reply</b> (most apps have a copy button under it) and paste it here.
+            <p className="chat-step-title">Paste the whole reply</p>
+            <p className="chat-step-text">Most apps have a copy button under the reply.</p>
             <textarea
               className="mono-box chat-reply"
-              rows={8}
+              rows={6}
               value={reply}
               placeholder="Paste the reply here"
               spellCheck={false}

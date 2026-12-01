@@ -196,6 +196,8 @@ export interface MetaLayout {
   size?: number;
   /** ārōhaṇam and avarōhaṇam labelled short: Ar / Av, or the long and short a of the script */
   short?: boolean;
+  /** false: no melakarta note after the raga (SongInfo: Raga NoMela) */
+  mela?: boolean;
 }
 
 export interface MetaBlock {
@@ -212,6 +214,8 @@ export interface MetaItem {
   text?: string;
   /** a short label (Ar / Av, or ಆ / ಅ in an Indian script), for SongInfo … Short */
   short?: string;
+  /** for the raga: its place in the melakarta system, e.g. "28 Harikāmbhōji janya" (shown in brackets) */
+  note?: string;
   swaras?: NoteEvent[];
   lang?: LangSpec;
 }

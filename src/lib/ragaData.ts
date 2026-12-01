@@ -35,7 +35,7 @@ export const RAGAS: RagaRow[] = [
   ["Sūryakāntam", "sUryakAntam", "s r1 g3 m1 p d2 n3 s'", "s' n3 d2 p m1 g3 r1 s", 17, 1],
   ["Hātakāmbari", "hAtakAmbari", "s r1 g3 m1 p d3 n3 s'", "s' n3 d3 p m1 g3 r1 s", 18, 1],
   ["Jhankāradhvani", "jhankAradhvani", "s r2 g2 m1 p d1 n1 s'", "s' n1 d1 p m1 g2 r2 s", 19, 1],
-  ["Natabhairavi", "naThabhairavi", "s r2 g2 m1 p d1 n2 s'", "s' n2 d1 p m1 g2 r2 s", 20, 1],
+  ["Natabhairavi", "naTabhairavi", "s r2 g2 m1 p d1 n2 s'", "s' n2 d1 p m1 g2 r2 s", 20, 1],
   ["Kīravāṇi", "kIravANi", "s r2 g2 m1 p d1 n3 s'", "s' n3 d1 p m1 g2 r2 s", 21, 1],
   ["Kharaharapriyā", "kharaharapriya", "s r2 g2 m1 p d2 n2 s'", "s' n2 d2 p m1 g2 r2 s", 22, 1],
   ["Gourimanohari", "gaurImanOhari", "s r2 g2 m1 p d2 n3 s'", "s' n3 d2 p m1 g2 r2 s", 23, 1],

@@ -29,3 +29,11 @@ test('kalai in each script', () => {
   expect(talaText('Malayalam', 'Adi_2_Kalai')).toBe('ആദി (2 കല)');
   expect(talaText('Devanagari', 'Adi_2_Kalai')).toBe('आदि (2 कला)');
 });
+
+test('nadai written with the tala', () => {
+  expect(talaText('Kannada', 'Adi,Nadai Tisra')).toBe('ಆದಿ (ತ್ರಿಶ್ರ ನಡೆ)');
+  expect(talaText('Tamil', 'Adi,Nadai Khanda')).toBe('ஆதி (கண்ட நடை)');
+  expect(talaText('Malayalam', 'Adi,Nadai Misra')).toBe('ആദി (മിശ്ര നട)');
+  expect(talaText('Telugu', 'Tisra_Adi')).toBe('ఆది (తిశ్ర గతి)');
+  expect(talaText('Kannada', 'TisraCapu')).toBe('ತ್ರಿಶ್ರ ಛಾಪು');
+});

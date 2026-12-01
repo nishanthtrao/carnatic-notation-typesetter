@@ -31,7 +31,7 @@ function rowBounds(seg: Segment): number[] {
   const manual = seg.tala ? seg.tala.manual : 0;
   const total = seg.time;
   let bounds = [0];
-  if (tala && tala.segments && !manual) {
+  if (tala && tala.segments && !manual && tala.beats > 0) {
     const A = tala.beats;
     const perRow = seg.perRow || tala.perRow;
     if (tala.rowsPerAvarta === 2) {
@@ -99,6 +99,24 @@ function rowBounds(seg: Segment): number[] {
  * Times at which the tala draws a bar: every avartanam's end, and every
  * anga's end where the tala shows inner bars, up to `total`.
  */
+/** Index of the first value in the ascending list `xs` that is greater than `t`. */
+function firstAfter(xs: number[], t: number): number {
+  let lo = 0;
+  let hi = xs.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (xs[mid] > t) hi = mid;
+    else lo = mid + 1;
+  }
+  return lo;
+}
+
+/** Which row (between consecutive `bounds`) time `t` falls in, the same test as r0 - EPS <= t < r1 - EPS; -1 for none. */
+function rowOf(bounds: number[], t: number): number {
+  const i = firstAfter(bounds, t + EPS) - 1; // last bound with bound - EPS <= t
+  return i >= 0 && i < bounds.length - 1 ? i : -1;
+}
+
 function barTimes(seg: Segment, total: number): number[] {
   const tala = seg.tala;
   if (!tala || !tala.segments || !(tala.beats > 0)) return [];
@@ -127,7 +145,9 @@ export function splitAcrossBars(seg: Segment): void {
   for (const ev of seg.events) {
     const splittable = ev.kind === 'swara' || ev.kind === 'karvai' || ev.kind === 'empty';
     const end = ev.t + ev.dur;
-    const cuts = splittable ? bars.filter((b) => b > ev.t + EPS && b < end - EPS) : [];
+    // bars are in time order: find the first one after the note starts, not scan them all
+    const cuts: number[] = [];
+    if (splittable) for (let i = firstAfter(bars, ev.t + EPS); i < bars.length && bars[i] < end - EPS; i++) cuts.push(bars[i]);
     if (!cuts.length) {
       out.push(ev);
       continue;
@@ -177,10 +197,23 @@ export function layoutSegment(seg: Segment): void {
   const showPhrase = seg.phraseEnds.style !== 'hide' || seg.phraseEnds.space > 0;
   const gapLayout = seg.layout === 'gitam' || seg.layout === 'varnam';
 
+  // sort the notes and labels into their rows once (filtering them all for every row
+  // made long songs slow down with the square of their length)
+  const eventsByRow: NoteEvent[][] = bounds.map(() => []);
+  for (const ev of seg.events) {
+    const r = rowOf(bounds, ev.t);
+    if (r >= 0) eventsByRow[r].push(ev);
+  }
+  const labelByRow: (typeof seg.labels)[number][] = [];
+  for (const l of seg.labels) {
+    const r = rowOf(bounds, l.t);
+    if (r >= 0 && !labelByRow[r]) labelByRow[r] = l;
+  }
+
   for (let r = 0; r < bounds.length - 1; r++) {
     const r0 = bounds[r];
     const r1 = bounds[r + 1];
-    const events = seg.events.filter((ev) => ev.t >= r0 - EPS && ev.t < r1 - EPS);
+    const events = eventsByRow[r];
     if (!events.length && r > 0) continue;
     const markers: Marker[] = [];
     const gaps: Gap[] = [];
@@ -189,7 +222,7 @@ export function layoutSegment(seg: Segment): void {
     const contentEnd = Math.min(r1, total) - r0;
     const width = r1 - r0;
 
-    const lab = seg.labels.find((l) => l.t >= r0 - EPS && l.t < r1 - EPS) || (r === 0 ? seg.labels[0] : undefined);
+    const lab = labelByRow[r] || (r === 0 ? seg.labels[0] : undefined);
 
     // tala markers
     if (tala && tala.segments) {

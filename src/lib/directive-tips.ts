@@ -18,7 +18,7 @@ const TIPS: Record<string, string> = {
   S: 'One written line of swaras. | between angas, || at the end of each cycle, ( ) for faster swaras, , and ; for pauses. A "label" in quotes may come first.',
   L: 'Lyrics for the S: line above: one entry per swara and pause. A syllable starts under its swara; . holds it on, _ leaves a spot empty.',
   SmartLyricMode: 'From here on, pauses (, ;) in the S: line need no entry in the L: line.',
-  Tala: 'The tala: Adi, Rupaka, MisraCapu, KhandaCapu, a suladi tala such as Khanda_Ata, or Manual for none. Every cycle is checked against it. Add ,Show to print it with the song details.',
+  Tala: 'The tala: Adi, Rupaka, MisraCapu, KhandaCapu, a suladi tala such as Khanda_Ata, or Manual for none. Every cycle is checked against it. Add ,Nadai Tisra for a song in tiśra nadai, and ,Show to print it with the song details.',
   DefaultSpeed: 'How many swaras fill one beat when they are not in ( ): 0 = one, 1 = two, 2 = four.',
   AvartanamsPerLine: 'How many tala cycles go on each line of the page: 1 to 8, or Default for the tala’s usual number.',
   Gati: 'Changes the nadai from this line on: tisra (3), catusra (4), khanda (5), misra (7) or sankirna (9).',

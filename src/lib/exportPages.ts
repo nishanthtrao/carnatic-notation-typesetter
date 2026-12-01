@@ -5,6 +5,7 @@
  * rows never split, a section heading kept with what follows it.
  * SPDX-License-Identifier: GPL-2.0-only
  */
+import { safeFileName } from './files';
 import { pageMm, render, type NotationDoc } from '../engine';
 import { buildPdf, type PdfPage } from './pdfWriter';
 
@@ -234,7 +235,7 @@ export async function notationPdf(doc: NotationDoc, onPage?: (n: number, of: num
 
 /** A file name from the song's title. */
 export function fileBase(doc: NotationDoc): string {
-  return (doc.title || 'notation').replace(/[\\/:*?"<>|]+/g, '').trim() || 'notation';
+  return safeFileName(doc.title);
 }
 
 /**

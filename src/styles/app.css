@@ -42,6 +42,7 @@ button { font: inherit; color: inherit; }
 }
 
 /* ---- Title bar & toolbar (unified, translucent) -------------------------- */
+.top-chrome { flex: none; position: relative; z-index: 2; }
 .titlebar {
   flex: none;
   display: flex;
@@ -56,7 +57,8 @@ button { font: inherit; color: inherit; }
   z-index: 2;
   min-height: 56px;
 }
-.tb-doc { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 0 1 auto; }
+/* a long song name gives way first (down to a short stub); the toolbar only after it */
+.tb-doc { display: flex; align-items: center; gap: 10px; min-width: min(160px, 30vw); flex: 0 1000 auto; }
 .tb-icon { width: 30px; height: 30px; border-radius: 7px; flex: none; }
 .tb-names { min-width: 0; }
 .tb-title {
@@ -80,6 +82,10 @@ button { font: inherit; color: inherit; }
   min-width: 0;
 }
 .toolbar::-webkit-scrollbar { display: none; }
+/* more buttons past an edge (very narrow screens): fade that edge so it reads as scrollable */
+.toolbar.more-right { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); }
+.toolbar.more-left { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent); }
+.toolbar.more-left.more-right { -webkit-mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent); }
 .tb-group { display: flex; align-items: center; gap: 2px; flex: none; }
 .tb-group + .tb-group { padding-left: 10px; border-left: 0.5px solid var(--separator); }
 .tb-btn {
@@ -131,7 +137,8 @@ button { font: inherit; color: inherit; }
   font-weight: 500;
   color: var(--label);
 }
-.segmented button[aria-selected='true'] {
+.segmented button[aria-selected='true'],
+.segmented button[aria-checked='true'] {
   background: var(--surface);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
 }
@@ -243,7 +250,7 @@ button { font: inherit; color: inherit; }
   -webkit-backdrop-filter: saturate(180%) blur(20px);
   backdrop-filter: saturate(180%) blur(20px);
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12), 0 0 0 0.5px var(--separator);
-  opacity: 0.55;
+  opacity: 0.8; /* out of the way, but its 100% still readable (4.5:1) */
   transition: opacity 0.15s;
 }
 .zoom-pill:hover, .zoom-pill:focus-within, .preview-pane:hover .zoom-pill { opacity: 1; }
@@ -363,7 +370,7 @@ textarea#input {
   padding-top: 14px;
   font: 11px/var(--code-line) var(--mono);
   font-variant-numeric: tabular-nums;
-  color: var(--label-3);
+  color: var(--label-2); /* line numbers are text too: 4.5:1 */
   text-align: right;
   user-select: none;
   -webkit-user-select: none;
@@ -867,8 +874,8 @@ select optgroup {
   border-radius: var(--radius);
   background: var(--fill, rgba(120, 120, 128, 0.12));
 }
-.letters-variants h4,
-.letter-group h4 { margin: 0 0 8px; font-size: 13px; color: var(--label-2); font-weight: 600; }
+.letters-variants h3,
+.letter-group h3 { margin: 0 0 8px; font-size: 13px; color: var(--label-2); font-weight: 600; }
 .variant-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .variant {
   display: grid;
@@ -1117,11 +1124,27 @@ select optgroup {
 .chat-explain p { margin: 8px 0 0; }
 .chat-explain b { color: var(--label); }
 
-.chat-steps { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 14px; }
-.chat-steps > li { padding-left: 4px; }
-.chat-steps > li::marker { font-weight: 600; color: var(--accent); }
-.chat-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-.chat-actions button, .chat-app, .inline-btn {
+/* Scan with an AI app: numbered steps, plain buttons; the footer holds the one prominent action */
+.chat-steps { margin: 0; padding: 0; list-style: none; counter-reset: chat-step; display: flex; flex-direction: column; gap: 18px; }
+.chat-steps > li { position: relative; padding-left: 34px; counter-increment: chat-step; }
+.chat-steps > li::before {
+  content: counter(chat-step);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--fill);
+  color: var(--label-2);
+  font: 600 12px/22px var(--font);
+  text-align: center;
+}
+.chat-step-title { margin: 1px 0 2px; font-size: 14px; font-weight: 600; color: var(--label); }
+.chat-step-text { margin: 0; font-size: 13px; color: var(--label-2); }
+.chat-tip { margin: 8px 0 0; font-size: 12px; color: var(--label-2); }
+.chat-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.chat-actions button, .chat-app, .inline-btn, .chat-actions .popup {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -1131,20 +1154,28 @@ select optgroup {
   border-radius: var(--radius-sm);
   background: var(--fill);
   color: var(--label);
-  font-size: 13px;
-  font-weight: 500;
+  font: 500 13px var(--font);
   text-decoration: none;
 }
-.chat-actions button:hover, .chat-app:hover, .inline-btn:hover { background: var(--fill-2); }
-.chat-actions button:first-child { background: var(--accent); color: var(--on-accent); font-weight: 600; }
-.chat-actions button:first-child:hover { background: var(--accent-hover); }
-.chat-actions button.done { background: var(--green); }
+.chat-actions button:hover, .chat-app:hover, .inline-btn:hover, .chat-actions .popup:hover { background: var(--fill-2); }
+.chat-actions button.done { background: var(--green); color: #fff; }
 .chat-actions .ico { width: 15px; height: 15px; }
-.dlg a.chat-app { color: var(--accent); }
+.dlg a.chat-app { color: var(--label); }
+/* the AI-app choice: a pop-up button like the others, with a chevron */
+.chat-actions .popup {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 30px;
+  background-image: linear-gradient(45deg, transparent 50%, var(--label-2) 50%), linear-gradient(135deg, var(--label-2) 50%, transparent 50%);
+  background-position: calc(100% - 15px) 52%, calc(100% - 10px) 52%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+  background-color: var(--fill);
+}
 .chat-prompt { margin-top: 8px; }
 .chat-prompt summary { font-size: 12.5px; color: var(--label-2); cursor: default; }
 .chat-prompt textarea { margin-top: 6px; font-size: 11px; }
-.chat-reply { margin-top: 8px; min-height: 150px; }
+.chat-reply { margin-top: 10px; min-height: 120px; }
 .inline-btn { min-height: 24px; padding: 2px 10px; font-size: 12.5px; background: var(--surface); }
 
 /* ---- Guided tour ---- */
@@ -1188,10 +1219,6 @@ select optgroup {
 .tour-foot button.tour-skip { background: none; color: var(--label-2); padding: 4px 6px; }
 @media (prefers-reduced-motion: reduce) { .tour-shade, .tour-card { transition: none; } }
 @media print { .tour { display: none !important; } }
-.dlg a.chat-app.primary-link { background: var(--accent); color: var(--on-accent); font-weight: 600; }
-.dlg a.chat-app.primary-link:hover { background: var(--accent-hover); }
-.chat-switch { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--label-2); }
-.chat-switch select { min-height: 28px; font-size: 13px; }
 
 /* Read Photo: optional hints folded away */
 .dlg details.more-details {
@@ -1368,6 +1395,21 @@ select optgroup {
 }
 .dlg .text-btn:hover:not(:disabled) { background: var(--fill); }
 .dlg .text-btn:disabled { opacity: 0.45; cursor: default; }
+
+/* Tala form: kind of tala as tabs, then lists with a tick; jāti and nadai as segmented controls */
+.dlg .tala-tabs { display: flex; width: 100%; margin-bottom: 14px; }
+.dlg .tala-tabs button { flex: 1; padding: 5px 6px; }
+.form-section + .form-section { margin-top: 18px; }
+.list-tick { flex: none; display: grid; place-items: center; color: var(--accent); }
+.list-tick .ico { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.list-inline-field { padding: 0 12px 10px 14px; }
+.list-inline-field input { width: 100%; }
+.dlg .seg-fill { display: flex; width: 100%; }
+.dlg .seg-fill button { flex: 1; min-width: 0; padding: 5px 2px 4px; display: flex; flex-direction: column; align-items: center; gap: 0; font-size: 12.5px; line-height: 1.2; }
+.dlg .seg-fill button small { font-size: 10.5px; font-weight: 400; color: var(--label-2); }
+.form-error { color: var(--danger, #d70015); }
+.list-switch { padding-left: 28px; cursor: pointer; border-top: 0.5px solid var(--separator); }
+.list-switch:hover { background: none; }
 .tb-title:has(.channel-badge) { display: flex; align-items: center; min-width: 0; }
 .tb-title:has(.channel-badge) .tb-name { overflow: hidden; text-overflow: ellipsis; }
 .channel-badge {
@@ -1382,3 +1424,6 @@ select optgroup {
   letter-spacing: 0.02em;
   vertical-align: 1px;
 }
+
+/* text for screen readers only */
+.visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

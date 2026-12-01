@@ -25,11 +25,12 @@ import { PhotoImportDialog } from '../dialogs/PhotoImportDialog';
 import { SettingsDialog } from '../dialogs/SettingsDialog';
 import { ShareDialog } from '../dialogs/ShareDialog';
 import { HistoryDialog } from '../dialogs/HistoryDialog';
-import { addSnapshot } from '../lib/history';
+import { shrinkHistory, addSnapshot } from '../lib/history';
+import { TAB_ID, holdTabLock, isTabOpen } from '../lib/tab';
 import { alignText } from '../lib/align';
 import { desk, inFrame, type DesktopFile } from '../lib/desktop';
 import { readShareHash, SharedLinkTooLarge } from '../lib/share';
-import { canPickFiles, downloadText, pickFileToOpen, pickFileToSave, writeFile, type FileHandle } from '../lib/files';
+import { NotNotation, safeFileName, canPickFiles, downloadText, pickFileToOpen, pickFileToSave, readNotationFile, writeFile, type FileHandle } from '../lib/files';
 import { KEYS, store } from '../lib/storage';
 import { IS_DEV } from '../lib/channel';
 import APP_ICON from '../assets/app-icon.png';
@@ -45,11 +46,15 @@ interface Initial {
   recover?: { text: string; name: string; file: { path: string; name: string } | null } | null;
 }
 
+/** A name without the invisible characters that force text direction (they could show it reversed). */
+const plainName = (s: string) => s.replace(/[\u202A-\u202E\u2066-\u2069\u200E\u200F]/g, '').trim();
+
 /** Song title for the restore bar. */
-const titleOf = (t: string) => t.match(/^\s*Title\s*:\s*"?([^"\n]*)"?/im)?.[1].trim() || 'Untitled';
+const titleOf = (t: string) => plainName(t.match(/^\s*Title\s*:\s*"?([^"\n]*)"?/im)?.[1] || '') || 'Untitled';
 
 /** Decide what the editor starts with (shared link, file, recovered work, draft, example). */
 async function loadInitial(): Promise<Initial> {
+  holdTabLock();
   if (desk) {
     const st = await desk.startup();
     // A file opened from the system opens; otherwise every window starts the same: a new song.
@@ -74,13 +79,17 @@ async function loadInitial(): Promise<Initial> {
   // Every visit starts the same: a new song. Unsaved work from last time is
   // kept aside and offered in a bar (it is not opened automatically).
   const draft = store.get(KEYS.draft) || '';
-  let meta: { dirty?: boolean } = {};
+  let meta: { dirty?: boolean; tab?: string; path?: string | null } = {};
   try {
     meta = JSON.parse(store.get(KEYS.draftMeta) || '{}');
   } catch {
     /* ignore */
   }
-  if (meta.dirty && draft.trim() && draft !== newSongTemplate) store.set(KEYS.recover, draft);
+  // Unsaved work of a tab that is still open is that tab's, not "work from last visit"
+  if (meta.dirty && draft.trim() && draft !== newSongTemplate && !(await isTabOpen(meta.tab))) {
+    store.set(KEYS.recover, draft);
+    store.set(KEYS.draftMeta, JSON.stringify({ ...meta, dirty: false })); // it lives in the bar now
+  }
   const kept = store.get(KEYS.recover) || '';
   const recover = kept.trim() && kept !== newSongTemplate ? { text: kept, name: titleOf(kept), file: null } : null;
   return { text: newSongTemplate, file: null, dirty: false, message: note, recover };
@@ -111,9 +120,17 @@ function Editor({ initial }: { initial: Initial }) {
   // the S: line being edited, so the preview can mark and follow it
   const [editLine, setEditLine] = useState<number | null>(null);
   const [autoUpdate, setAutoUpdate] = useState(store.get(KEYS.auto) !== '0');
-  const [splitY, setSplitY] = useState(() => parseFloat(store.get(KEYS.split) || '') || 52);
-  const [splitX, setSplitX] = useState(() => parseFloat(store.get(KEYS.splitX) || '') || 42);
-  const [layout, setLayout] = useState<'side' | 'stack'>(() => (store.get(KEYS.layout) as 'side' | 'stack') || (window.innerWidth >= 1000 ? 'side' : 'stack'));
+  // stored sizes and layout are checked (anything odd falls back to the default)
+  const storedShare = (key: string, fallback: number) => {
+    const v = parseFloat(store.get(key) || '');
+    return v >= 18 && v <= 82 ? v : fallback; // the splitter's own range
+  };
+  const [splitY, setSplitY] = useState(() => storedShare(KEYS.split, 52));
+  const [splitX, setSplitX] = useState(() => storedShare(KEYS.splitX, 42));
+  const [layout, setLayout] = useState<'side' | 'stack'>(() => {
+    const v = store.get(KEYS.layout);
+    return v === 'side' || v === 'stack' ? v : window.innerWidth >= 1000 ? 'side' : 'stack';
+  });
   const [view, setView] = useState<'notation' | 'text'>('notation');
   const [issuesOpen, setIssuesOpen] = useState(false);
   const [docState, setDocState] = useState({ name: '', dirty: initial.dirty });
@@ -174,17 +191,48 @@ function Editor({ initial }: { initial: Initial }) {
   }, [toast]);
 
   const displayName = () => {
-    if (file.current) return file.current.name;
+    if (file.current) return plainName(file.current.name);
     const m = textRef.current.match(/^\s*Title\s*:\s*"?([^"\n]*)"?/im);
-    return (m && m[1].trim()) || 'Untitled';
+    return plainName((m && m[1].trim()) || '') || 'Untitled';
   };
 
+  const shown = useRef({ name: '', dirty: false, path: null as string | null });
+  // Keep this tab's draft, unless another open tab has unsaved work there and this one has none
+  const warnedUnsaved = useRef(false);
+  const keepDraft = useCallback((t?: string) => {
+    let owner: { dirty?: boolean; tab?: string } = {};
+    try {
+      owner = JSON.parse(store.get(KEYS.draftMeta) || '{}');
+    } catch {
+      /* ignore */
+    }
+    if (!dirty.current && owner.dirty && owner.tab && owner.tab !== TAB_ID) return;
+    const meta = JSON.stringify({ path: file.current?.path ?? null, dirty: dirty.current, tab: TAB_ID });
+    const write = () => (t === undefined || store.set(KEYS.draft, t)) && store.set(KEYS.draftMeta, meta);
+    // storage full: make room by dropping older versions from History, and try again
+    let kept = write();
+    while (!kept && shrinkHistory()) kept = write();
+    const msg = 'This browser isn’t keeping your changes (its storage is full or blocked). Save to a file to keep them.';
+    if (kept) {
+      // saving works again: take the warning back, and warn afresh if it fails later
+      if (warnedUnsaved.current) setStatus((s) => (s === msg ? 'Your changes are being kept in this browser again' : s));
+      warnedUnsaved.current = false;
+      return;
+    }
+    if (warnedUnsaved.current || !dirty.current) return; // said once already, or nothing typed yet
+    warnedUnsaved.current = true;
+    setStatus(msg);
+    toast(msg, { label: 'Save', run: () => commandsRef.current.save() });
+  }, [toast]);
   const notifyState = useCallback(() => {
-    store.set(KEYS.draftMeta, JSON.stringify({ path: file.current?.path ?? null, dirty: dirty.current }));
-    const name = displayName();
-    setDocState({ name, dirty: dirty.current });
-    desk?.setState({ dirty: dirty.current, path: file.current?.path ?? null, name });
-  }, []);
+    keepDraft();
+    const next = { name: displayName(), dirty: dirty.current, path: file.current?.path ?? null };
+    const was = shown.current;
+    if (was.name === next.name && was.dirty === next.dirty && was.path === next.path) return;
+    shown.current = next;
+    setDocState({ name: next.name, dirty: next.dirty });
+    desk?.setState(next);
+  }, [keepDraft]);
 
   // ---- parsing (debounced while typing) -----------------------------------------
   // the text the preview was last drawn from (shows whether Update has anything to do)
@@ -197,18 +245,20 @@ function Editor({ initial }: { initial: Initial }) {
   }, []);
   useEffect(() => {
     const t = setTimeout(() => {
-      if (autoUpdate) update();
-      store.set(KEYS.draft, text);
-      store.set(KEYS.draftMeta, JSON.stringify({ path: file.current?.path ?? null, dirty: dirty.current }));
+      // keep the work first, then draw it
+      keepDraft(text);
       // version history: one automatic version per few minutes of work
-      if (dirty.current) addSnapshot(text, { skip: newSongTemplate });
+      if (dirty.current) addSnapshot(text, { skip: newSongTemplate, tab: TAB_ID });
       if (desk && dirty.current) desk.saveDraft(text);
+      if (autoUpdate) update();
+      notifyState(); // the name in the title bar follows the Title line
     }, 300);
     return () => clearTimeout(t);
-  }, [text, autoUpdate, update]);
+  }, [text, autoUpdate, update, notifyState, keepDraft]);
 
   useEffect(() => {
-    document.title = (IS_DEV ? 'Dev · ' : '') + (doc.title ? doc.title + ' · Carnatic Notation' : 'Carnatic Music Notation Typesetter');
+    const name = plainName(doc.title);
+    document.title = (IS_DEV ? 'Dev · ' : '') + (name ? name + ' · Carnatic Notation' : 'Carnatic Music Notation Typesetter');
     let el = document.getElementById('pageStyle');
     if (!el) {
       el = document.createElement('style');
@@ -244,12 +294,12 @@ function Editor({ initial }: { initial: Initial }) {
     setText(t);
     file.current = f;
     dirty.current = false;
-    store.set(KEYS.draft, t);
+    keepDraft(t);
     notifyState();
     setDoc(parse(t));
     setDrawnText(t);
     if (msg) say(msg);
-  }, [notifyState, say]);
+  }, [notifyState, keepDraft, say]);
 
   const confirmReplace = useCallback(async () => {
     if (!dirty.current || !textRef.current.trim()) return true;
@@ -269,7 +319,7 @@ function Editor({ initial }: { initial: Initial }) {
       say('Saved ' + r.name);
       return true;
     }
-    const name = (current.title || 'notation').replace(/[\\/:*?"<>|]+/g, '').trim() || 'notation';
+    const name = safeFileName(current.title);
     if (canPickFiles()) {
       // Chrome/Edge: Save writes back to the same file; the first Save (or Save As) asks where
       try {
@@ -312,7 +362,7 @@ function Editor({ initial }: { initial: Initial }) {
             const f = await pickFileToOpen();
             if (f) setAll(f.text, 'Opened ' + f.name, { path: '', name: f.name }, f.handle);
           } catch (e) {
-            say('Could not open: ' + (e instanceof Error ? e.message : 'unknown error'));
+            say(e instanceof NotNotation ? e.message : 'Could not open: ' + (e instanceof Error ? e.message : 'unknown error'));
           }
         } else openFileInput.current?.click();
       },
@@ -378,6 +428,23 @@ function Editor({ initial }: { initial: Initial }) {
     };
     return c;
   }, [confirmReplace, notifyState, save, say, setAll, update]);
+
+  // Shortcuts anywhere in the window, not only in the text (the desktop app's menu
+  // has its own). ⌘N / Ctrl+N is left alone: browsers keep it for a new window.
+  useEffect(() => {
+    if (desk) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.defaultPrevented) return;
+      if (document.querySelector('dialog[open]')) return;
+      const k = e.key.toLowerCase();
+      const cmd = k === 's' ? (e.shiftKey ? 'saveAs' : 'save') : k === 'o' && !e.shiftKey ? 'open' : k === 'p' && !e.shiftKey ? 'print' : null;
+      if (!cmd) return;
+      e.preventDefault();
+      commands[cmd]();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [commands]);
 
   const commandsRef = useRef(commands);
   commandsRef.current = commands;
@@ -448,8 +515,11 @@ function Editor({ initial }: { initial: Initial }) {
         else setAll(r.text, 'Opened ' + r.name, r);
         return;
       }
-      if (f.size > 5 * 1024 * 1024) return say('That file is too large to be notation');
-      setAll(await f.text(), 'Opened ' + f.name);
+      try {
+        setAll(await readNotationFile(f), 'Opened ' + f.name);
+      } catch (e) {
+        say(e instanceof NotNotation ? e.message : 'Could not open: ' + (e instanceof Error ? e.message : 'unknown error'));
+      }
     };
     window.addEventListener('dragover', over);
     window.addEventListener('drop', drop);
@@ -517,82 +587,86 @@ function Editor({ initial }: { initial: Initial }) {
 
   return (
     <>
-      <header className="titlebar">
-        <div className="tb-doc">
-          <button type="button" className="tb-icon-btn" onClick={() => setDialog('about')} title="About this app and its original creator" aria-label="About">
-            <img className="tb-icon" src={APP_ICON} alt="" />
-          </button>
-          <div className="tb-names">
-            <div className="tb-title">
-              <span className="tb-name">
-                {docState.name || 'Untitled'}
-                {docState.dirty && <span className="tb-edited"> — Edited</span>}
-              </span>
-              {IS_DEV && <span className="channel-badge" title="The test version, where changes are tried before they reach the main site">Dev</span>}
+      {/* title bar and the unsaved-work bar float together over the content in glass mode */}
+      <div className="top-chrome">
+        <header className="titlebar">
+          <h1 className="visually-hidden">Carnatic Music Notation Typesetter</h1>
+          <div className="tb-doc">
+            <button type="button" className="tb-icon-btn" onClick={() => setDialog('about')} title="About this app and its original creator" aria-label="About">
+              <img className="tb-icon" src={APP_ICON} alt="" />
+            </button>
+            <div className="tb-names">
+              <div className="tb-title">
+                <span className="tb-name">
+                  {docState.name || 'Untitled'}
+                  {docState.dirty && <span className="tb-edited"> — Edited</span>}
+                </span>
+                {IS_DEV && <span className="channel-badge" title="The test version, where changes are tried before they reach the main site">Dev</span>}
+              </div>
+              <div className="tb-sub">Carnatic Notation Typesetter</div>
             </div>
-            <div className="tb-sub">Carnatic Notation Typesetter</div>
           </div>
-        </div>
-        <div className="segmented view-switch" data-tour="view" role="tablist" aria-label="Show">
-          <button type="button" role="tab" aria-selected={view === 'notation'} onClick={() => setView('notation')}>Notation</button>
-          <button type="button" role="tab" aria-selected={view === 'text'} onClick={() => setView('text')}>Text</button>
-        </div>
-        <Toolbar desktop={!!desk} onCommand={(c: Command) => {
-          if (c === 'assist' || c === 'align' || c === 'letters') setView('text'); // phones: show the text being edited
-          commands[c]?.();
-        }} />
-        {installPrompt.canInstall && !desk && (
-          <button type="button" className="tb-btn install-btn" title="Install as an app: opens from your home screen or dock and works offline" onClick={() => installPrompt.install()}>
-            <Icon name="install" />
-            <span className="tb-label">Install</span>
+          <div className="segmented view-switch" data-tour="view" role="tablist" aria-label="Show">
+            <button type="button" role="tab" aria-selected={view === 'notation'} onClick={() => setView('notation')}>Notation</button>
+            <button type="button" role="tab" aria-selected={view === 'text'} onClick={() => setView('text')}>Text</button>
+          </div>
+          <Toolbar desktop={!!desk} onCommand={(c: Command) => {
+            if (c === 'assist' || c === 'align' || c === 'letters') setView('text'); // phones: show the text being edited
+            commands[c]?.();
+          }} />
+          {installPrompt.canInstall && !desk && (
+            <button type="button" className="tb-btn install-btn" title="Install as an app: opens from your home screen or dock and works offline" onClick={() => installPrompt.install()}>
+              <Icon name="install" />
+              <span className="tb-label">Install</span>
+            </button>
+          )}
+          <button
+            type="button"
+            className="tb-btn layout-toggle"
+            title={layout === 'side' ? 'Show the text below the notation' : 'Show the text beside the notation'}
+            aria-label="Change layout"
+            onClick={() => {
+              const next = layout === 'side' ? 'stack' : 'side';
+              setLayout(next);
+              store.set(KEYS.layout, next);
+            }}
+          >
+            <Icon name={layout === 'side' ? 'stacked' : 'sidebyside'} />
+            <span className="tb-label">Layout</span>
           </button>
-        )}
-        <button
-          type="button"
-          className="tb-btn layout-toggle"
-          title={layout === 'side' ? 'Show the text below the notation' : 'Show the text beside the notation'}
-          aria-label="Change layout"
-          onClick={() => {
-            const next = layout === 'side' ? 'stack' : 'side';
-            setLayout(next);
-            store.set(KEYS.layout, next);
-          }}
-        >
-          <Icon name={layout === 'side' ? 'stacked' : 'sidebyside'} />
-          <span className="tb-label">Layout</span>
-        </button>
-      </header>
+        </header>
 
-      {recover && (
-        <div className="recover-bar" role="status">
-          <span>
-            You have unsaved work from your last visit: <b>{recover.name}</b>
-          </span>
-          <button
-            type="button"
-            className="primary"
-            onClick={() => {
-              const r = recover;
-              setRecover(null);
-              store.remove(KEYS.recover);
-              setAll(r.text, 'Restored your unsaved work', r.file);
-              dirty.current = true; // still not saved to a file
-              notifyState();
-            }}
-          >
-            Restore
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setRecover(null);
-              store.remove(KEYS.recover);
-            }}
-          >
-            Discard
-          </button>
-        </div>
-      )}
+        {recover && (
+          <div className="recover-bar" role="status">
+            <span>
+              You have unsaved work from your last visit: <b>{recover.name}</b>
+            </span>
+            <button
+              type="button"
+              className="primary"
+              onClick={() => {
+                const r = recover;
+                setRecover(null);
+                store.remove(KEYS.recover);
+                setAll(r.text, 'Restored your unsaved work', r.file);
+                dirty.current = true; // still not saved to a file
+                notifyState();
+              }}
+            >
+              Restore
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setRecover(null);
+                store.remove(KEYS.recover);
+              }}
+            >
+              Discard
+            </button>
+          </div>
+        )}
+      </div>
       <Tour open={tour && !dialog} onClose={closeTour} onView={setView} />
       <main
         className={'workspace layout-' + layout + ' view-' + view}
@@ -627,6 +701,7 @@ function Editor({ initial }: { initial: Initial }) {
             onInput={onInput}
             onShortcut={(cmd) => commands[cmd]()}
             onCursorLine={setEditLine}
+            onPasteRefused={() => say('That’s more text than a song needs, so it wasn’t pasted')}
             onPasteConverted={({ start, original, converted, scriptName, languageWord }) => {
               const ed = editor.current!;
               const lang = lettersContext(ed.getValue(), ed.lineInfo()).lang;
@@ -684,7 +759,12 @@ function Editor({ initial }: { initial: Initial }) {
         onChange={async (e) => {
           const f = e.target.files?.[0];
           e.target.value = '';
-          if (f) setAll(await f.text(), 'Opened ' + f.name, { path: '', name: f.name });
+          if (!f) return;
+          try {
+            setAll(await readNotationFile(f), 'Opened ' + f.name, { path: '', name: f.name });
+          } catch (err) {
+            say(err instanceof NotNotation ? err.message : 'Could not open: ' + (err instanceof Error ? err.message : 'unknown error'));
+          }
         }}
       />
 

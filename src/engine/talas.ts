@@ -59,6 +59,7 @@ const SPECIAL: Record<string, Special> = {
   adi: { name: 'Adi', segments: [4, 2, 2] },
   tisraadi: { name: 'Adi (Tisra Gati)', segments: [4, 2, 2], gati: 'tisra' },
   adi2kalai: { name: 'Adi (2 Kalai)', segments: [8, 4, 4] },
+  tisracapu: { name: 'Tisra Capu', segments: [0.5, 1], innerBars: false, perRow: 4 },
   rupakacapu: { name: 'Rupaka Capu', segments: [1, 1, 1], innerBars: false, perRow: 2 },
   khandacapu: { name: 'Khanda Capu', segments: [1, 1.5], innerBars: false, perRow: 4 },
   khandacapu2: { name: 'Khanda Capu', segments: [1, 1.5], innerBars: false, perRow: 2 },
@@ -70,6 +71,7 @@ const SPECIAL_ALIASES: Record<string, string[]> = {
   adi: ['adi', 'aadi', 'adhi'],
   tisraadi: ['tisraadi', 'tisragatiadi', 'thisraadi'],
   adi2kalai: ['adi2kalai', 'adi2kalaai', 'adidvikalai'],
+  tisracapu: ['tisracapu', 'tisrachapu', 'trisracapu', 'trisrachapu', 'thisrachapu'],
   rupakacapu: ['rupakacapu', 'roopakacapu', 'rupakachapu', 'roopakachapu', 'rupakacaapu'],
   khandacapu: ['khandacapu', 'khandachapu', 'kandachapu', 'khandacaapu'],
   khandacapu2: ['khandacapu2', 'khandachapu2'],
@@ -117,9 +119,18 @@ export function parseTala(spec: string): Tala | TalaError {
   const raw = String(spec || '').trim();
   if (!raw) return { error: 'Empty tala' };
   const parts = raw.split(',').map((p) => p.trim()).filter(Boolean);
+  if (!parts.length) return { error: 'The tala needs a name, e.g. "Tala: Adi"' };
   const opts = parts.slice(1).map((o) => fold(o).replace(/\s+/g, ''));
   const inlineMarkers = opts.includes('inlinetalamarkers') || opts.includes('inline');
   const wantsManual = opts.includes('manual');
+  // ",2 Kalai": every part twice as long (as Adi2Kalai is to Adi)
+  const twoKalai = opts.some((o) => /^(2|two|dvi)kal(a|ai|aai|e)$/.test(o));
+  // ",Nadai Tisra" (or Gati Tisra, Tisra Nadai, or just Tisra): the nadai the song is in
+  let nadai: JatiName | null = null;
+  for (const o of opts) {
+    const w = o.replace(/^(nadai|nade|nada|gati)/, '').replace(/(nadai|nade|nada|gati)$/, '');
+    if (jatiLookup[w]) nadai = jatiLookup[w];
+  }
   const main = parts[0];
 
   if (/^manual$/i.test(main)) return finish({ name: 'Manual', segments: null, manual: 2, inlineMarkers });
@@ -129,6 +140,8 @@ export function parseTala(spec: string): Tala | TalaError {
   let t: Draft;
   if (custom) {
     const segments = custom[1].split('+').map(parseFloat).filter((n) => n > 0);
+    if (!segments.length) return { error: 'A tala needs at least one beat' };
+    if (segments.some((n) => n < 0.25)) return { error: 'Each part of a tala needs at least a quarter of a beat' };
     t = { name: segments.join('+'), segments };
   } else {
     const words = fold(main)
@@ -161,6 +174,17 @@ export function parseTala(spec: string): Tala | TalaError {
   }
   t.manual = wantsManual ? 1 : 0;
   t.inlineMarkers = inlineMarkers;
+  if (twoKalai && t.segments && !/kalai\)/i.test(t.name)) {
+    t.segments = t.segments.map((n) => n * 2);
+    t.perRow = Math.max(1, Math.floor((t.perRow || 1) / 2));
+    t.name += ' (2 Kalai)';
+  }
+  if (nadai) {
+    t.gati = nadai;
+    // "Adi (Tisra Gati)", or "Adi (2 Kalai, Tisra Gati)" when the name has a bracket already
+    if (nadai !== 'catusra' && !/gati\)$/i.test(t.name))
+      t.name = /\)$/.test(t.name) ? t.name.slice(0, -1) + ', ' + cap(nadai) + ' Gati)' : t.name + ' (' + cap(nadai) + ' Gati)';
+  }
   return finish(t);
 }
 
@@ -180,6 +204,8 @@ export function listTalas(): TalaChoice[] {
     ['MisraCapu', 'Misra capu'],
     ['KhandaCapu', 'Khanda capu'],
     ['KhandaCapu2', 'Khanda capu (2 per row)'],
+    ['TisraCapu', 'Tisra capu'],
+    ['SankirnaCapu', 'Sankirna capu'],
     ['Dhruva2', 'Dhruva over 2 rows'],
   ].map(([spec, label]) => ({ spec, label }));
   for (const s of Object.keys(SULADI) as SuladiKey[]) {

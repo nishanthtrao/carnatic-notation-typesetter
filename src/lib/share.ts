@@ -2,6 +2,8 @@
  * Share links: the notation is compressed into the URL hash, so nothing is
  * uploaded. #z= is deflate-raw, #t= is plain UTF-8 (fallback).
  */
+import { MAX_NOTATION_BYTES } from './files';
+
 function b64urlFromBytes(bytes: Uint8Array): string {
   let bin = '';
   for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
@@ -34,7 +36,7 @@ export async function shareUrl(text: string): Promise<string> {
  * limit stops a small crafted link from expanding into gigabytes and freezing
  * the page of whoever opens it (a "decompression bomb").
  */
-export const MAX_SHARED_BYTES = 1024 * 1024;
+export const MAX_SHARED_BYTES = MAX_NOTATION_BYTES;
 
 export class SharedLinkTooLarge extends Error {
   constructor() {
@@ -66,12 +68,14 @@ export async function readShareHash(hash = location.hash): Promise<string | null
       all.set(p, at);
       at += p.byteLength;
     }
-    return new TextDecoder().decode(all);
+    return new TextDecoder('utf-8', { fatal: true }).decode(all);
   }
   if (hash.startsWith('#t=')) {
     const bytes = bytesFromB64url(hash.slice(3));
     if (bytes.byteLength > MAX_SHARED_BYTES) throw new SharedLinkTooLarge();
-    return new TextDecoder().decode(bytes);
+    // an empty or damaged link is reported, not opened as an empty or garbled song
+    if (!bytes.byteLength) throw new Error('empty link');
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
   }
   return null;
 }
