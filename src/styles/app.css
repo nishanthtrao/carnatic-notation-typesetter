@@ -57,7 +57,8 @@ button { font: inherit; color: inherit; }
   z-index: 2;
   min-height: 56px;
 }
-.tb-doc { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 0 1 auto; }
+/* a long song name gives way first (down to a short stub); the toolbar only after it */
+.tb-doc { display: flex; align-items: center; gap: 10px; min-width: min(160px, 30vw); flex: 0 1000 auto; }
 .tb-icon { width: 30px; height: 30px; border-radius: 7px; flex: none; }
 .tb-names { min-width: 0; }
 .tb-title {
@@ -81,6 +82,10 @@ button { font: inherit; color: inherit; }
   min-width: 0;
 }
 .toolbar::-webkit-scrollbar { display: none; }
+/* more buttons past an edge (very narrow screens): fade that edge so it reads as scrollable */
+.toolbar.more-right { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); }
+.toolbar.more-left { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent); }
+.toolbar.more-left.more-right { -webkit-mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent); }
 .tb-group { display: flex; align-items: center; gap: 2px; flex: none; }
 .tb-group + .tb-group { padding-left: 10px; border-left: 0.5px solid var(--separator); }
 .tb-btn {

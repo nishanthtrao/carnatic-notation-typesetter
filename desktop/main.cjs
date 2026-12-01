@@ -91,7 +91,21 @@ function isNotationFile(p) {
 function readNotation(p) {
   const st = fs.statSync(p);
   if (!st.isFile() || st.size > MAX_FILE) throw new Error('Not a notation file');
-  return { path: p, name: path.basename(p), text: fs.readFileSync(p, 'utf8') };
+  return { path: p, name: path.basename(p), text: decodeText(fs.readFileSync(p)) };
+}
+
+// UTF-8 normally; a file that isn't valid UTF-8 was most likely saved by an older
+// Windows program (Notepad's "ANSI"), so read it as Windows-1252 ("café", not "caf�").
+function decodeText(buf) {
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(buf);
+  } catch {
+    try {
+      return new TextDecoder('windows-1252').decode(buf);
+    } catch {
+      return buf.toString('utf8');
+    }
+  }
 }
 
 function createWindow(opts) {

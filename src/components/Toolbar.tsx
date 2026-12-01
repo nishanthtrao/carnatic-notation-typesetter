@@ -57,8 +57,26 @@ const HELP_URL = 'docs/manual.html';
 export function Toolbar({ onCommand, desktop }: { onCommand: (c: Command) => void; desktop: boolean }) {
   const groups = GROUPS.map((g) => g.filter((it) => !it.only || (it.only === 'desktop') === desktop).map((it) => ({ ...it, title: shortcutHints(it.title, desktop) })));
   const secondary = groups.flat().filter((it) => it.secondary);
+  // on a very narrow screen the buttons scroll sideways: mark the edges that have more past them
+  const nav = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = nav.current;
+    if (!el) return;
+    const mark = () => {
+      el.classList.toggle('more-left', el.scrollLeft > 2);
+      el.classList.toggle('more-right', el.scrollLeft + el.clientWidth < el.scrollWidth - 2);
+    };
+    mark();
+    el.addEventListener('scroll', mark, { passive: true });
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(mark) : null;
+    ro?.observe(el);
+    return () => {
+      el.removeEventListener('scroll', mark);
+      ro?.disconnect();
+    };
+  }, []);
   return (
-    <nav className="toolbar" aria-label="Commands">
+    <nav className="toolbar" aria-label="Commands" ref={nav}>
       {groups.map((group, gi) => (
         <div key={gi} className={'tb-group' + (group.every((it) => it.secondary) ? ' all-secondary' : '')} role="group">
           {group.map((it) =>
