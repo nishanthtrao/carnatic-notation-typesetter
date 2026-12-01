@@ -30,7 +30,7 @@ import { TAB_ID, holdTabLock, isTabOpen } from '../lib/tab';
 import { alignText } from '../lib/align';
 import { desk, inFrame, type DesktopFile } from '../lib/desktop';
 import { readShareHash, SharedLinkTooLarge } from '../lib/share';
-import { NotNotation, canPickFiles, downloadText, pickFileToOpen, pickFileToSave, readNotationFile, writeFile, type FileHandle } from '../lib/files';
+import { NotNotation, safeFileName, canPickFiles, downloadText, pickFileToOpen, pickFileToSave, readNotationFile, writeFile, type FileHandle } from '../lib/files';
 import { KEYS, store } from '../lib/storage';
 import { IS_DEV } from '../lib/channel';
 import APP_ICON from '../assets/app-icon.png';
@@ -212,9 +212,15 @@ function Editor({ initial }: { initial: Initial }) {
     // storage full: make room by dropping older versions from History, and try again
     let kept = write();
     while (!kept && shrinkHistory()) kept = write();
-    if (kept || warnedUnsaved.current || !dirty.current) return; // nothing typed yet: nothing lost
-    warnedUnsaved.current = true;
     const msg = 'This browser isn’t keeping your changes (its storage is full or blocked). Save to a file to keep them.';
+    if (kept) {
+      // saving works again: take the warning back, and warn afresh if it fails later
+      if (warnedUnsaved.current) setStatus((s) => (s === msg ? 'Your changes are being kept in this browser again' : s));
+      warnedUnsaved.current = false;
+      return;
+    }
+    if (warnedUnsaved.current || !dirty.current) return; // said once already, or nothing typed yet
+    warnedUnsaved.current = true;
     setStatus(msg);
     toast(msg, { label: 'Save', run: () => commandsRef.current.save() });
   }, [toast]);
@@ -313,7 +319,7 @@ function Editor({ initial }: { initial: Initial }) {
       say('Saved ' + r.name);
       return true;
     }
-    const name = (current.title || 'notation').replace(/[\\/:*?"<>|]+/g, '').trim() || 'notation';
+    const name = safeFileName(current.title);
     if (canPickFiles()) {
       // Chrome/Edge: Save writes back to the same file; the first Save (or Save As) asks where
       try {
@@ -584,6 +590,7 @@ function Editor({ initial }: { initial: Initial }) {
       {/* title bar and the unsaved-work bar float together over the content in glass mode */}
       <div className="top-chrome">
         <header className="titlebar">
+          <h1 className="visually-hidden">Carnatic Music Notation Typesetter</h1>
           <div className="tb-doc">
             <button type="button" className="tb-icon-btn" onClick={() => setDialog('about')} title="About this app and its original creator" aria-label="About">
               <img className="tb-icon" src={APP_ICON} alt="" />
@@ -694,6 +701,7 @@ function Editor({ initial }: { initial: Initial }) {
             onInput={onInput}
             onShortcut={(cmd) => commands[cmd]()}
             onCursorLine={setEditLine}
+            onPasteRefused={() => say('That’s more text than a song needs, so it wasn’t pasted')}
             onPasteConverted={({ start, original, converted, scriptName, languageWord }) => {
               const ed = editor.current!;
               const lang = lettersContext(ed.getValue(), ed.lineInfo()).lang;

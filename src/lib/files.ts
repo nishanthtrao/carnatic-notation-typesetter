@@ -35,8 +35,34 @@ export function canPickFiles(): boolean {
 
 const cancelled = (e: unknown) => e instanceof DOMException && e.name === 'AbortError';
 
-/** Notation is small text; anything bigger is surely something else (and would freeze the page). */
-export const MAX_NOTATION_BYTES = 5 * 1024 * 1024;
+/**
+ * A song title made safe as a file name on every system: no characters Windows or
+ * macOS refuse, no invisible direction marks, no dots or spaces at the ends, not one
+ * of Windows' reserved names (CON, NUL, COM1…), and short enough (100 characters)
+ * (and 200 bytes) to stay under the 255-byte limit even in Indian scripts.
+ */
+export function safeFileName(title: string | undefined, fallback = 'notation'): string {
+  let name = (title || '')
+    .replace(/[\\/:*?"<>|\u0000-\u001f\u007f\u200e\u200f\u202a-\u202e\u2066-\u2069]+/g, '')
+    .replace(/\s+/g, ' ')
+    .replace(/^[\s.]+|[\s.]+$/g, '');
+  // at most 100 characters and 200 bytes (Indian scripts take 3 bytes a letter), so a name
+  // with its extension stays under the 255-byte limit of every file system
+  let short = '';
+  for (const ch of name) {
+    if (Array.from(short).length >= 100 || new TextEncoder().encode(short + ch).length > 200) break;
+    short += ch;
+  }
+  name = short.replace(/[\s.]+$/, '');
+  if (/^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i.test(name)) name = name + ' (notation)';
+  return name || fallback;
+}
+
+/**
+ * The most notation the app takes in at once (a file, a link, a paste): about 10,000
+ * lines, 25 times a long varnam. Much more would take minutes to draw.
+ */
+export const MAX_NOTATION_BYTES = 512 * 1024;
 
 /** A file that can't be notation: too large, or not text. Its message is for the person. */
 export class NotNotation extends Error {}
@@ -54,26 +80,31 @@ export function looksBinary(text: string): boolean {
 /** Read a file that should hold notation; throws NotNotation when it can't. */
 export async function readNotationFile(file: File): Promise<string> {
   if (file.size > MAX_NOTATION_BYTES) throw new NotNotation('That file is too large to be notation');
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  const text = new TextDecoder().decode(bytes);
+  const text = decodeText(new Uint8Array(await file.arrayBuffer()));
   if (looksBinary(text)) throw new NotNotation('That file isn’t text, so it can’t be notation');
-  return text.includes('\uFFFD') ? decodeLegacy(bytes) ?? text : text;
+  return text;
 }
 
 /**
- * Text that isn't valid UTF-8 was most likely saved by an older Windows program
- * (Notepad's "ANSI"): read it as Windows-1252, so "café" doesn't open as "caf�".
- * null when the file really is UTF-8 (with a stray bad byte or two).
+ * A text file's bytes as text, whichever way it was saved:
+ * - a byte-order mark says UTF-16 (Notepad's "Unicode") or UTF-8;
+ * - otherwise UTF-8, the normal case — even with a stray bad byte, which then shows as �;
+ * - only a file with no valid non-English UTF-8 in it at all, and some bytes that
+ *   aren't UTF-8, is taken to be from an older Windows program ("ANSI") and read
+ *   as Windows-1252, so "café" doesn't open as "caf�".
  */
-export function decodeLegacy(bytes: Uint8Array): string | null {
+export function decodeText(bytes: Uint8Array): string {
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder('utf-16le').decode(bytes.subarray(2));
+  if (bytes[0] === 0xfe && bytes[1] === 0xff) return new TextDecoder('utf-16be').decode(bytes.subarray(2));
   try {
-    new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-    return null;
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes); // also drops a UTF-8 byte-order mark
   } catch {
+    const text = new TextDecoder().decode(bytes);
+    if (/[^\x00-\x7F\uFFFD]/.test(text)) return text; // real UTF-8 (Kannada, Tamil, accents…) with a bad byte
     try {
       return new TextDecoder('windows-1252').decode(bytes);
     } catch {
-      return null;
+      return text;
     }
   }
 }

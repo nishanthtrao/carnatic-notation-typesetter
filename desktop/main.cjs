@@ -19,7 +19,7 @@ const INDEX = path.join(ROOT, 'dist', 'index.html');
 const MANUAL = path.join(ROOT, 'dist', 'docs', 'manual.html');
 const PRODUCT = 'Carnatic Notation Typesetter';
 const NOTATION_EXT = ['cmnt', 'txt', 'text'];
-const MAX_FILE = 5 * 1024 * 1024;
+const MAX_FILE = 512 * 1024; // the same limit as the web app (src/lib/files.ts)
 
 // The Examples menu is filled in by the page (setExamples)
 let EXAMPLES = [];
@@ -94,16 +94,39 @@ function readNotation(p) {
   return { path: p, name: path.basename(p), text: decodeText(fs.readFileSync(p)) };
 }
 
-// UTF-8 normally; a file that isn't valid UTF-8 was most likely saved by an older
-// Windows program (Notepad's "ANSI"), so read it as Windows-1252 ("café", not "caf�").
+// The same rules as decodeText in src/lib/files.ts: a byte-order mark says UTF-16
+// (Notepad's "Unicode") or UTF-8; otherwise UTF-8, even with a stray bad byte; only
+// a file with no valid non-English UTF-8 in it is read as Windows-1252 (Notepad's "ANSI").
+// The same rules as safeFileName in src/lib/files.ts.
+function safeFileName(title, fallback) {
+  let name = String(title || '')
+    .replace(/[\\/:*?"<>|\u0000-\u001f\u007f\u200e\u200f\u202a-\u202e\u2066-\u2069]+/g, '')
+    .replace(/\s+/g, ' ')
+    .replace(/^[\s.]+|[\s.]+$/g, '');
+  // at most 100 characters and 200 bytes (Indian scripts take 3 bytes a letter), so a name
+  // with its extension stays under the 255-byte limit of every file system
+  let short = '';
+  for (const ch of name) {
+    if (Array.from(short).length >= 100 || new TextEncoder().encode(short + ch).length > 200) break;
+    short += ch;
+  }
+  name = short.replace(/[\s.]+$/, '');
+  if (/^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i.test(name)) name = name + ' (notation)';
+  return name || fallback;
+}
+
 function decodeText(buf) {
+  if (buf[0] === 0xff && buf[1] === 0xfe) return new TextDecoder('utf-16le').decode(buf.subarray(2));
+  if (buf[0] === 0xfe && buf[1] === 0xff) return new TextDecoder('utf-16be').decode(buf.subarray(2));
   try {
     return new TextDecoder('utf-8', { fatal: true }).decode(buf);
   } catch {
+    const text = new TextDecoder().decode(buf);
+    if (/[^\x00-\x7F\uFFFD]/.test(text)) return text;
     try {
       return new TextDecoder('windows-1252').decode(buf);
     } catch {
-      return buf.toString('utf8');
+      return text;
     }
   }
 }
@@ -347,7 +370,7 @@ ipcMain.handle('file:save', async (e, opts) => {
   let p = opts && opts.path;
   // Only write to paths the user chose in a dialog or opened themselves.
   if (!p || opts.saveAs || !s.known.has(p)) {
-    const base = (opts && opts.suggestedName ? opts.suggestedName : 'Untitled').replace(/[\\/:*?"<>|]+/g, '').trim() || 'Untitled';
+    const base = safeFileName(opts && opts.suggestedName, 'Untitled');
     const dir = s.path ? path.dirname(s.path) : app.getPath('documents');
     const r = await dialog.showSaveDialog(win, {
       defaultPath: path.join(dir, p && opts.saveAs ? path.basename(p) : base + '.cmnt'),
@@ -370,7 +393,7 @@ ipcMain.handle('file:save', async (e, opts) => {
 ipcMain.handle('pdf:export', async (e, opts) => {
   const win = BrowserWindow.fromWebContents(e.sender);
   const s = state.get(win.id);
-  const base = ((opts && opts.suggestedName) || 'notation').replace(/[\\/:*?"<>|]+/g, '').trim() || 'notation';
+  const base = safeFileName(opts && opts.suggestedName, 'notation');
   const dir = s.path ? path.dirname(s.path) : app.getPath('documents');
   const r = await dialog.showSaveDialog(win, {
     defaultPath: path.join(dir, base + '.pdf'),

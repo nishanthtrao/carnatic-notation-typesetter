@@ -49,3 +49,12 @@ describe('making room when storage is full', () => {
     expect(shrinkHistory()).toBe(false);
   });
 });
+
+describe('the computer clock going back', () => {
+  test('work after the clock was set back starts new versions instead of all merging into one', () => {
+    const t0 = Date.UTC(2026, 11, 2, 12);
+    addSnapshot('Title: "v1"\nS: s', { tab: 'a', now: t0 });
+    for (let h = 0; h < 6; h++) addSnapshot('Title: "v' + (h + 2) + '"\nS: s r', { tab: 'a', now: t0 - 86_400_000 + h * 3_600_000 });
+    expect(loadHistory().length).toBeGreaterThan(5);
+  });
+});
