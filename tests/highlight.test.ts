@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest';
-import { highlight } from '../src/lib/highlight';
+import { highlight, highlightLines } from '../src/lib/highlight';
 import { forDark } from '../src/engine/heading';
 
 const classes = (html: string) => [...html.matchAll(/class="hl-([\w-]+)">([^<]*)</g)].map((m) => m[1] + ':' + m[2]);
@@ -22,7 +22,16 @@ test('lyrics, directives by group, strings and numbers, comments', () => {
   expect(classes(highlight('# a note'))).toEqual(['comment:# a note']);
   expect(classes(highlight('Bogus: 1'))[0]).toBe('bad:Bogus: 1');
   const multi = highlight('S: s <!-- not\nyet --> r\nL: x');
-  expect(multi).toContain('<span class="hl-comment">&lt;!-- not\nyet --&gt;</span> r\n');
+  // a comment over two lines is coloured line by line (each line is drawn on its own)
+  expect(multi).toContain('<span class="hl-comment">&lt;!-- not</span>\n<span class="hl-comment">yet --&gt;</span> r\n');
+});
+
+test('highlightLines gives one entry per line, the same as highlight', () => {
+  for (const src of ['', 'S: s', 'S: s <!-- not\nyet --> r\nL: x', 'a\n\n<!--\n\n-->\nb\n', '<!-- never closed\nS: s']) {
+    const lines = highlightLines(src);
+    expect(lines.length).toBe(src.split('\n').length);
+    expect(lines.join('\n') + '\n').toBe(highlight(src));
+  }
 });
 
 test('the highlighted text is exactly the source (so it lines up with the textarea)', () => {

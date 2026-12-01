@@ -25,12 +25,12 @@ import { PhotoImportDialog } from '../dialogs/PhotoImportDialog';
 import { SettingsDialog } from '../dialogs/SettingsDialog';
 import { ShareDialog } from '../dialogs/ShareDialog';
 import { HistoryDialog } from '../dialogs/HistoryDialog';
-import { addSnapshot } from '../lib/history';
+import { shrinkHistory, addSnapshot } from '../lib/history';
 import { TAB_ID, holdTabLock, isTabOpen } from '../lib/tab';
 import { alignText } from '../lib/align';
 import { desk, inFrame, type DesktopFile } from '../lib/desktop';
 import { readShareHash, SharedLinkTooLarge } from '../lib/share';
-import { canPickFiles, downloadText, pickFileToOpen, pickFileToSave, writeFile, type FileHandle } from '../lib/files';
+import { NotNotation, canPickFiles, downloadText, pickFileToOpen, pickFileToSave, readNotationFile, writeFile, type FileHandle } from '../lib/files';
 import { KEYS, store } from '../lib/storage';
 import { IS_DEV } from '../lib/channel';
 import APP_ICON from '../assets/app-icon.png';
@@ -187,6 +187,7 @@ function Editor({ initial }: { initial: Initial }) {
 
   const shown = useRef({ name: '', dirty: false, path: null as string | null });
   // Keep this tab's draft, unless another open tab has unsaved work there and this one has none
+  const warnedUnsaved = useRef(false);
   const keepDraft = useCallback((t?: string) => {
     let owner: { dirty?: boolean; tab?: string } = {};
     try {
@@ -195,9 +196,17 @@ function Editor({ initial }: { initial: Initial }) {
       /* ignore */
     }
     if (!dirty.current && owner.dirty && owner.tab && owner.tab !== TAB_ID) return;
-    if (t !== undefined) store.set(KEYS.draft, t);
-    store.set(KEYS.draftMeta, JSON.stringify({ path: file.current?.path ?? null, dirty: dirty.current, tab: TAB_ID }));
-  }, []);
+    const meta = JSON.stringify({ path: file.current?.path ?? null, dirty: dirty.current, tab: TAB_ID });
+    const write = () => (t === undefined || store.set(KEYS.draft, t)) && store.set(KEYS.draftMeta, meta);
+    // storage full: make room by dropping older versions from History, and try again
+    let kept = write();
+    while (!kept && shrinkHistory()) kept = write();
+    if (kept || warnedUnsaved.current || !dirty.current) return; // nothing typed yet: nothing lost
+    warnedUnsaved.current = true;
+    const msg = 'This browser isn’t keeping your changes (its storage is full or blocked). Save to a file to keep them.';
+    setStatus(msg);
+    toast(msg, { label: 'Save', run: () => commandsRef.current.save() });
+  }, [toast]);
   const notifyState = useCallback(() => {
     keepDraft();
     const next = { name: displayName(), dirty: dirty.current, path: file.current?.path ?? null };
@@ -335,7 +344,7 @@ function Editor({ initial }: { initial: Initial }) {
             const f = await pickFileToOpen();
             if (f) setAll(f.text, 'Opened ' + f.name, { path: '', name: f.name }, f.handle);
           } catch (e) {
-            say('Could not open: ' + (e instanceof Error ? e.message : 'unknown error'));
+            say(e instanceof NotNotation ? e.message : 'Could not open: ' + (e instanceof Error ? e.message : 'unknown error'));
           }
         } else openFileInput.current?.click();
       },
@@ -401,6 +410,23 @@ function Editor({ initial }: { initial: Initial }) {
     };
     return c;
   }, [confirmReplace, notifyState, save, say, setAll, update]);
+
+  // Shortcuts anywhere in the window, not only in the text (the desktop app's menu
+  // has its own). ⌘N / Ctrl+N is left alone: browsers keep it for a new window.
+  useEffect(() => {
+    if (desk) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.defaultPrevented) return;
+      if (document.querySelector('dialog[open]')) return;
+      const k = e.key.toLowerCase();
+      const cmd = k === 's' ? (e.shiftKey ? 'saveAs' : 'save') : k === 'o' && !e.shiftKey ? 'open' : k === 'p' && !e.shiftKey ? 'print' : null;
+      if (!cmd) return;
+      e.preventDefault();
+      commands[cmd]();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [commands]);
 
   const commandsRef = useRef(commands);
   commandsRef.current = commands;
@@ -471,8 +497,11 @@ function Editor({ initial }: { initial: Initial }) {
         else setAll(r.text, 'Opened ' + r.name, r);
         return;
       }
-      if (f.size > 5 * 1024 * 1024) return say('That file is too large to be notation');
-      setAll(await f.text(), 'Opened ' + f.name);
+      try {
+        setAll(await readNotationFile(f), 'Opened ' + f.name);
+      } catch (e) {
+        say(e instanceof NotNotation ? e.message : 'Could not open: ' + (e instanceof Error ? e.message : 'unknown error'));
+      }
     };
     window.addEventListener('dragover', over);
     window.addEventListener('drop', drop);
@@ -710,7 +739,12 @@ function Editor({ initial }: { initial: Initial }) {
         onChange={async (e) => {
           const f = e.target.files?.[0];
           e.target.value = '';
-          if (f) setAll(await f.text(), 'Opened ' + f.name, { path: '', name: f.name });
+          if (!f) return;
+          try {
+            setAll(await readNotationFile(f), 'Opened ' + f.name, { path: '', name: f.name });
+          } catch (err) {
+            say(err instanceof NotNotation ? err.message : 'Could not open: ' + (err instanceof Error ? err.message : 'unknown error'));
+          }
         }}
       />
 

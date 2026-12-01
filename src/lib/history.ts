@@ -86,6 +86,18 @@ export function addSnapshot(text: string, opts: { reason?: string; skip?: string
   return true;
 }
 
+/** Make room in the browser's storage: drop the older half of the versions. false if there was nothing to drop. */
+export function shrinkHistory(): boolean {
+  const list = loadHistory();
+  if (list.length < 2) {
+    if (!list.length) return false;
+    store.remove(KEY);
+    return true;
+  }
+  store.set(KEY, JSON.stringify(list.slice(0, Math.floor(list.length / 2))));
+  return true;
+}
+
 export function clearHistory(): void {
   store.remove(KEY);
 }
