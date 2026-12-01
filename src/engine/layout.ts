@@ -31,7 +31,7 @@ function rowBounds(seg: Segment): number[] {
   const manual = seg.tala ? seg.tala.manual : 0;
   const total = seg.time;
   let bounds = [0];
-  if (tala && tala.segments && !manual) {
+  if (tala && tala.segments && !manual && tala.beats > 0) {
     const A = tala.beats;
     const perRow = seg.perRow || tala.perRow;
     if (tala.rowsPerAvarta === 2) {

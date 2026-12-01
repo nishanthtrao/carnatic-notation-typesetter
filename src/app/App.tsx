@@ -26,6 +26,7 @@ import { SettingsDialog } from '../dialogs/SettingsDialog';
 import { ShareDialog } from '../dialogs/ShareDialog';
 import { HistoryDialog } from '../dialogs/HistoryDialog';
 import { addSnapshot } from '../lib/history';
+import { TAB_ID, holdTabLock, isTabOpen } from '../lib/tab';
 import { alignText } from '../lib/align';
 import { desk, inFrame, type DesktopFile } from '../lib/desktop';
 import { readShareHash, SharedLinkTooLarge } from '../lib/share';
@@ -50,6 +51,7 @@ const titleOf = (t: string) => t.match(/^\s*Title\s*:\s*"?([^"\n]*)"?/im)?.[1].t
 
 /** Decide what the editor starts with (shared link, file, recovered work, draft, example). */
 async function loadInitial(): Promise<Initial> {
+  holdTabLock();
   if (desk) {
     const st = await desk.startup();
     // A file opened from the system opens; otherwise every window starts the same: a new song.
@@ -74,13 +76,17 @@ async function loadInitial(): Promise<Initial> {
   // Every visit starts the same: a new song. Unsaved work from last time is
   // kept aside and offered in a bar (it is not opened automatically).
   const draft = store.get(KEYS.draft) || '';
-  let meta: { dirty?: boolean } = {};
+  let meta: { dirty?: boolean; tab?: string; path?: string | null } = {};
   try {
     meta = JSON.parse(store.get(KEYS.draftMeta) || '{}');
   } catch {
     /* ignore */
   }
-  if (meta.dirty && draft.trim() && draft !== newSongTemplate) store.set(KEYS.recover, draft);
+  // Unsaved work of a tab that is still open is that tab's, not "work from last visit"
+  if (meta.dirty && draft.trim() && draft !== newSongTemplate && !(await isTabOpen(meta.tab))) {
+    store.set(KEYS.recover, draft);
+    store.set(KEYS.draftMeta, JSON.stringify({ ...meta, dirty: false })); // it lives in the bar now
+  }
   const kept = store.get(KEYS.recover) || '';
   const recover = kept.trim() && kept !== newSongTemplate ? { text: kept, name: titleOf(kept), file: null } : null;
   return { text: newSongTemplate, file: null, dirty: false, message: note, recover };
@@ -180,15 +186,27 @@ function Editor({ initial }: { initial: Initial }) {
   };
 
   const shown = useRef({ name: '', dirty: false, path: null as string | null });
+  // Keep this tab's draft, unless another open tab has unsaved work there and this one has none
+  const keepDraft = useCallback((t?: string) => {
+    let owner: { dirty?: boolean; tab?: string } = {};
+    try {
+      owner = JSON.parse(store.get(KEYS.draftMeta) || '{}');
+    } catch {
+      /* ignore */
+    }
+    if (!dirty.current && owner.dirty && owner.tab && owner.tab !== TAB_ID) return;
+    if (t !== undefined) store.set(KEYS.draft, t);
+    store.set(KEYS.draftMeta, JSON.stringify({ path: file.current?.path ?? null, dirty: dirty.current, tab: TAB_ID }));
+  }, []);
   const notifyState = useCallback(() => {
-    store.set(KEYS.draftMeta, JSON.stringify({ path: file.current?.path ?? null, dirty: dirty.current }));
+    keepDraft();
     const next = { name: displayName(), dirty: dirty.current, path: file.current?.path ?? null };
     const was = shown.current;
     if (was.name === next.name && was.dirty === next.dirty && was.path === next.path) return;
     shown.current = next;
     setDocState({ name: next.name, dirty: next.dirty });
     desk?.setState(next);
-  }, []);
+  }, [keepDraft]);
 
   // ---- parsing (debounced while typing) -----------------------------------------
   // the text the preview was last drawn from (shows whether Update has anything to do)
@@ -201,16 +219,16 @@ function Editor({ initial }: { initial: Initial }) {
   }, []);
   useEffect(() => {
     const t = setTimeout(() => {
+      // keep the work first, then draw it
+      keepDraft(text);
+      // version history: one automatic version per few minutes of work
+      if (dirty.current) addSnapshot(text, { skip: newSongTemplate, tab: TAB_ID });
+      if (desk && dirty.current) desk.saveDraft(text);
       if (autoUpdate) update();
       notifyState(); // the name in the title bar follows the Title line
-      store.set(KEYS.draft, text);
-      store.set(KEYS.draftMeta, JSON.stringify({ path: file.current?.path ?? null, dirty: dirty.current }));
-      // version history: one automatic version per few minutes of work
-      if (dirty.current) addSnapshot(text, { skip: newSongTemplate });
-      if (desk && dirty.current) desk.saveDraft(text);
     }, 300);
     return () => clearTimeout(t);
-  }, [text, autoUpdate, update, notifyState]);
+  }, [text, autoUpdate, update, notifyState, keepDraft]);
 
   useEffect(() => {
     document.title = (IS_DEV ? 'Dev · ' : '') + (doc.title ? doc.title + ' · Carnatic Notation' : 'Carnatic Music Notation Typesetter');
@@ -249,12 +267,12 @@ function Editor({ initial }: { initial: Initial }) {
     setText(t);
     file.current = f;
     dirty.current = false;
-    store.set(KEYS.draft, t);
+    keepDraft(t);
     notifyState();
     setDoc(parse(t));
     setDrawnText(t);
     if (msg) say(msg);
-  }, [notifyState, say]);
+  }, [notifyState, keepDraft, say]);
 
   const confirmReplace = useCallback(async () => {
     if (!dirty.current || !textRef.current.trim()) return true;

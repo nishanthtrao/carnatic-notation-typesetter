@@ -119,6 +119,7 @@ export function parseTala(spec: string): Tala | TalaError {
   const raw = String(spec || '').trim();
   if (!raw) return { error: 'Empty tala' };
   const parts = raw.split(',').map((p) => p.trim()).filter(Boolean);
+  if (!parts.length) return { error: 'The tala needs a name, e.g. "Tala: Adi"' };
   const opts = parts.slice(1).map((o) => fold(o).replace(/\s+/g, ''));
   const inlineMarkers = opts.includes('inlinetalamarkers') || opts.includes('inline');
   const wantsManual = opts.includes('manual');
@@ -139,6 +140,8 @@ export function parseTala(spec: string): Tala | TalaError {
   let t: Draft;
   if (custom) {
     const segments = custom[1].split('+').map(parseFloat).filter((n) => n > 0);
+    if (!segments.length) return { error: 'A tala needs at least one beat' };
+    if (segments.some((n) => n < 0.25)) return { error: 'Each part of a tala needs at least a quarter of a beat' };
     t = { name: segments.join('+'), segments };
   } else {
     const words = fold(main)

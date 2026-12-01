@@ -492,8 +492,18 @@ export interface RenderHandle {
   refit(fontsChanged?: boolean): void;
 }
 
-/** Render a parsed document into `el`. */
+/** Render a parsed document into `el`. Never throws: a failure shows a message in the sheet. */
 export function render(doc: NotationDoc, el: HTMLElement, options: { emptyText?: string } = {}): RenderHandle {
+  try {
+    return renderUnsafe(doc, el, options);
+  } catch (e) {
+    console.error(e);
+    el.innerHTML = '<p class="cm-empty">This song could not be drawn. Undo the last change, or check the lines marked with problems.</p>';
+    return { refit() {} };
+  }
+}
+
+function renderUnsafe(doc: NotationDoc, el: HTMLElement, options: { emptyText?: string }): RenderHandle {
   if (!el.dataset.cmSheet) el.dataset.cmSheet = 'cm' + ++sheetCounter;
   el.classList.add('cm-sheet');
 
