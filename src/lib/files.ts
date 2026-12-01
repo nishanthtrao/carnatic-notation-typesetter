@@ -44,6 +44,8 @@ const cancelled = (e: unknown) => e instanceof DOMException && e.name === 'Abort
 export function safeFileName(title: string | undefined, fallback = 'notation'): string {
   let name = (title || '')
     .replace(/[\\/:*?"<>|\u0000-\u001f\u007f\u200e\u200f\u202a-\u202e\u2066-\u2069]+/g, '')
+    // half of a character pair on its own (it can't be written in a file name)
+    .replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, '')
     .replace(/\s+/g, ' ')
     .replace(/^[\s.]+|[\s.]+$/g, '');
   // at most 100 characters and 200 bytes (Indian scripts take 3 bytes a letter), so a name
@@ -54,7 +56,8 @@ export function safeFileName(title: string | undefined, fallback = 'notation'): 
     short += ch;
   }
   name = short.replace(/[\s.]+$/, '');
-  if (/^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i.test(name)) name = name + ' (notation)';
+  // names Windows keeps for devices, also before a dot (CON.txt): CON (notation).txt
+  name = name.replace(/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?=\s*(\.|$))/i, '$1 (notation)');
   return name || fallback;
 }
 

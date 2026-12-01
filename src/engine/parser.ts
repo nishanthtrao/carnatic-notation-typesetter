@@ -485,10 +485,14 @@ function parseUnsafe(input: string): NotationDoc {
     const idx = sl.lyricCount++;
     const tokens = value.split(/\s+/).filter(Boolean);
     const isPause = (ev: NoteEvent) => ev.kind === 'karvai' || ev.kind === 'dash' || ev.kind === 'empty';
-    const render = (tok: string) => {
+    const isSyllable = (tok: string) => !['_', '.', '-', '?', ','].includes(tok);
+    const render = (at: number) => {
+      const tok = tokens[at];
       if (tok === '_') return '';
-      if (['.', '-', '?', ','].includes(tok)) return tok;
-      return transliterate(tok, st.lang, { lyric: true });
+      if (!isSyllable(tok)) return tok;
+      // the next syllable, past pauses, decides a Tamil nasal at the end of this one
+      const after = tokens.slice(at + 1).find(isSyllable);
+      return transliterate(tok, st.lang, { lyric: true, after });
     };
     if (!st.smartLyric) {
       if (tokens.length !== sl.entries.length) {
@@ -496,17 +500,17 @@ function parseUnsafe(input: string): NotationDoc {
           ' (one lyric is needed for every swara and pause; use _ for an empty one, or add SmartLyricMode)');
       }
       sl.entries.forEach((ev, i) => {
-        if (i < tokens.length) ev.lyrics[idx] = { text: render(tokens[i]), lang: st.lang.lang };
+        if (i < tokens.length) ev.lyrics[idx] = { text: render(i), lang: st.lang.lang };
       });
       return;
     }
     let k = 0;
     for (const ev of sl.entries) {
       if (isPause(ev)) {
-        if (k < tokens.length && LYRIC_PAUSE_OK[tokens[k]]) ev.lyrics[idx] = { text: render(tokens[k++]), lang: st.lang.lang };
+        if (k < tokens.length && LYRIC_PAUSE_OK[tokens[k]]) ev.lyrics[idx] = { text: render(k++), lang: st.lang.lang };
         continue;
       }
-      if (k < tokens.length) ev.lyrics[idx] = { text: render(tokens[k++]), lang: st.lang.lang };
+      if (k < tokens.length) ev.lyrics[idx] = { text: render(k++), lang: st.lang.lang };
       else ev.lyrics[idx] = { text: '?', lang: 'english', missing: true };
     }
     if (k < tokens.length) warn(no, 'Lyric line has ' + (tokens.length - k) + ' more entries than its swara line can take');
