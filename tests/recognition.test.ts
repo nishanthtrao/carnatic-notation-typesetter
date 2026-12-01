@@ -71,9 +71,15 @@ describe('prompt', () => {
       expect(details).toBeGreaterThan(settings);
       expect(section).toBeGreaterThan(details);
       const names = lines.slice(settings + 1, details).filter((l) => l.trim()).map((l) => l.split(':')[0]);
-      expect(names).toEqual(['Title', 'Language', 'Tala', 'DefaultSpeed', 'AvartanamsPerLine', 'Orientation']);
+      // Layout only when the form can be told; the rest always, in this order
+      expect(names.filter((n) => n !== 'Layout')).toEqual(['Title', 'Language', 'Tala', 'DefaultSpeed', 'AvartanamsPerLine', 'Grouping', 'Spacing', 'SpeedMarks', 'Orientation']);
+      if (names.includes('Layout')) expect(names.indexOf('Layout')).toBe(names.indexOf('Tala') + 1);
       expect(lines).toContain('Orientation: Portrait,25.4mm');
+      expect(lines).toContain('SpeedMarks: Below');
       expect(lines[details + 1]).toMatch(/^Heading: /);
+      // song details end with the centred SongInfo line
+      const detailLines = lines.slice(details + 1, section).filter((l) => l.trim());
+      expect(detailLines[detailLines.length - 1]).toBe('SongInfo: Composer Center, Raga Center Lines, Tala Center');
       // Song details carry real values only: no empty or placeholder lines.
       for (const l of lines.slice(details + 1, section)) expect(l).not.toMatch(/^(Raga|Composer|Arohana|Avarohana):\s*$/);
     }

@@ -178,8 +178,8 @@ function DirectiveForm({ name, value, onClose, onApply }: { name: FormName; valu
   }
   if (name === 'SpeedMarks')
     return (
-      <SimpleForm title="Speed marks" label="Draw speed lines" prefix="SpeedMarks: " initial={/^below$/i.test(value.trim()) ? 'below' : 'above'}
-        options={[['above', 'Above the swaras (default)'], ['below', 'Below the swaras']]}
+      <SimpleForm title="Speed marks" label="Draw speed lines" prefix="SpeedMarks: " initial={/^above$/i.test(value.trim()) ? 'above' : 'below'}
+        options={[['below', 'Below the swaras (default)'], ['above', 'Above the swaras']]}
         hint="Speed lines group the faster swaras written in ( ). Applies from the next swara line." onClose={onClose} onApply={onApply} footer={footer} />
     );
   if (name === 'Orientation') return <OrientationForm value={value} onClose={onClose} onApply={onApply} footer={footer} />;

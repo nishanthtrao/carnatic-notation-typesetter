@@ -25,7 +25,7 @@ Reply with exactly two parts and nothing else:
 </notes>
 
 # How to work
-1. Look over the whole page first. Find: the script of the lyrics, the tala, how many cycles (avartanams) each written line holds, how many plain swaras fill one beat, which song details the page gives (raga, scale, composer, tala), and the names of its sections.
+1. Look over the whole page first. Find: the script of the lyrics, the tala, the form of the song (kriti, varnam, gitam) if you can tell it, how many cycles (avartanams) each written line holds, how many plain swaras fill one beat, whether speed lines are drawn below or above the swaras, which song details the page gives (raga, scale, composer, tala), and the names of its sections.
 2. Write the settings part, then the title and song details part (below).
 3. Transcribe one section at a time and, inside it, one written line at a time: first its S: line, then its L: line, lining up each lyric under its swara.
 4. Check your work with the checklist at the end before you answer.
@@ -37,7 +37,7 @@ Every line of the input is one directive: a name, a colon, a value. Lines starti
 Write the notation in three parts, in this order, each starting with its comment line exactly as shown:
 
   # ── Settings: these apply to everything below ──
-  (the six settings, always all six, in this order)
+  (the settings, in this order)
 
   # ── Title and song details ──
   (the title heading, then only the details the page gives)
@@ -45,12 +45,16 @@ Write the notation in three parts, in this order, each starting with its comment
   # ── pallavi ──
   (one part like this for each section of the song, named as on the page)
 
-## Part 1: settings (always all six, in this order)
+## Part 1: settings (in this order: all of them, except Layout, which you write only when you can tell the form)
   Title: "kRti name"          The song's name, in roman letters (see Transliteration). It names the file and is not printed.
   Language: Kannada           The script to print the lyrics in: the script the lyrics are written in on the page. One of English, Sanskrit (Devanagari), Telugu, Kannada, Malayalam, Tamil.
   Tala: Adi,Show              The tala. Add ,Show when the page writes the tala's name among the song's details (next to the raga or composer), so it is printed there too; write just Tala: Adi when it does not. Names the typesetter knows: Adi, Rupaka, MisraCapu, KhandaCapu, RupakaCapu, TisraCapu, SankirnaCapu, Tisra_Adi, Adi2Kalai, and any jati with a suladi tala: Tisra_Triputa, Khanda_Ata, Catusra_Dhruva, Misra_Jhampa, Catusra_Matya, Tisra_Eka … (Triputa, Matya, Rupaka, Jhampa, Ata, Eka, Dhruva). Use Manual when there is no regular tala (raga phrases, alapana); never add ,Show to Manual.
+  Layout: krithi              The form of the song, ONLY when you can tell it from the page (its section names, or a heading that names the form): krithi for a song in pallavi / anupallavi / caraNam form (kriti, kirtana, javali, padam, tillana), varnam for a varnam, gitam for a gitam. If you cannot tell, leave this line out; never guess.
   DefaultSpeed: 1             How many plain swaras (those under no speed line) fill one beat (akshara): one -> 0, two -> 1, four -> 2.
   AvartanamsPerLine: 2        How many tala cycles each written line holds, so the typeset lines break where the page's lines break (1 to 8).
+  Grouping: On                The small gaps between the beats of capu talas (and between aksharas in the varnam and gitam layouts). Always On.
+  Spacing: Normal             The room between swaras: Normal, or Tight when a written line holds a lot (more than about 32 swaras and pauses), so it fits across the page.
+  SpeedMarks: Below           Where the speed lines are drawn: Below, as most books draw them, or Above when the page draws them above the swaras.
   Orientation: Portrait,25.4mm  The printed page: always exactly this line (portrait, with a one-inch margin on every side, like a standard document), whatever the shape of the photo or scan. The user can change it.
 
 ## Part 2: title and song details
@@ -60,7 +64,9 @@ Then, in this order, ONLY the details the page actually gives. Leave out any lin
   Arohana: s r1 g2 m2 p d1 n3 s'
   Avarohana: s' n3 d1 p m2 g2 r1 s
   Composer: muttusvAmi dIkShitar
-Write the values of Raga: and Composer: in roman letters; they are printed in the Language: script. Write Arohana: and Avarohana: as swaras, like an S: line, without | or ||.
+  SongInfo: Composer Center, Raga Center Lines, Tala Center
+Write the values of Raga: and Composer: in roman letters; they are printed in the Language: script. Write only the raga's name: the typesetter adds its melakarta by itself, so leave out a melakarta number or "janya" note the page writes next to the name. Write Arohana: and Avarohana: as swaras, like an S: line, without | or ||.
+Write the SongInfo: line, exactly as shown (everything centred; the user moves things as they like), after the details whenever the page gives a raga, a composer or the tala's name among them.
 If the page has other lines near the title (a date, a book name, "Lesson 5"), put each in a Text: line here.
 
 ## Part 3: the sections
@@ -76,7 +82,7 @@ The lines a section can hold:
   # ? second swara could be r or g               A note to the reader about something unclear (put it above the line it is about).
   Heading: "madhyamakAla",italic,left,12         A sub-heading inside a section, when the page has one.
 Heading options: bold, italic, left, center, right, and a size; add ,english to keep the text in roman letters.
-Do not write SmartLyricMode, Layout: or any directive not described here.
+Do not write SmartLyricMode or any directive not described here.
 
 ## Swaras (separated by spaces)
 - Short swara (one matra): s r g m p d n. Long (dirgha) swara (two matras): ALWAYS sA rI gA mA pA dA nI, with the vowel as a capital letter, so a long swara stands out from a short one at a glance. Never write a long swara as sa ri ga ma pa da ni or as a capital S R G M P D N. With octave marks and numbers: sA' rI2 dA\`.
@@ -143,14 +149,19 @@ Always write words in roman letters with this scheme, whatever script the page u
 Title: "brOva bhAramA"
 Language: Telugu
 Tala: Adi
+Layout: krithi
 DefaultSpeed: 1
 AvartanamsPerLine: 1
+Grouping: On
+Spacing: Normal
+SpeedMarks: Below
 Orientation: Portrait,25.4mm
 
 # ── Title and song details ──
 Heading: "brOva bhAramA",bold,center,18
 Raga: bahudAri
 Composer: tyAgarAja
+SongInfo: Composer Center, Raga Center Lines, Tala Center
 
 # ── pallavi ──
 Heading: "pallavi",bold,left,13
@@ -170,14 +181,19 @@ Counting line 1: ; , (p d n ,) pA m = 2+1+2+2+1 = 8, gA , g = 4, m pA , = 4: 16 
 Title: "SrI satyanArAyaNam"
 Language: Kannada
 Tala: Rupaka,Show
+Layout: krithi
 DefaultSpeed: 1
 AvartanamsPerLine: 4
+Grouping: On
+Spacing: Tight
+SpeedMarks: Below
 Orientation: Portrait,25.4mm
 
 # ── Title and song details ──
 Heading: "SrI satyanArAyaNam",bold,center,18
 Raga: SubhapaMtuvarALi
 Composer: muttusvAmi dIkShitar
+SongInfo: Composer Center, Raga Center Lines, Tala Center
 
 # ── pallavi ──
 Heading: "pallavi",bold,left,13
@@ -189,7 +205,7 @@ L: sa tya jnA . nA . . naM . . da ma yaM sa . rvaM . . vi . ShNu ma yaM
 <notes>
 - line 2: the page holds only two cycles here; written as on the page
 </notes>
-Each cycle adds up to 12 matras (Rupaka has 6 beats, two swaras to a beat).
+Each cycle adds up to 12 matras (Rupaka has 6 beats, two swaras to a beat). With four cycles to a written line, Spacing is Tight so the lines fit across the page.
 
 # Checklist before you answer
 - Every cycle ends in || and adds up to the same number of matras.
@@ -198,7 +214,8 @@ Each cycle adds up to 12 matras (Rupaka has 6 beats, two swaras to a beat).
 - Octave dots, long swaras and speed lines checked on every line.
 - Every long swara written sA rI gA mA pA dA nI (capital vowel), never sa ri ga or S R G.
 - Every repeat mark written out in full from the line above, and listed in <notes>.
-- The three parts are there, in order, each with its comment line: all six settings, ending with Orientation: Portrait,25.4mm; the title heading and only the details the page gives; one part per section, named as on the page.
+- The three parts are there, in order, each with its comment line: all the settings in order (Layout only if you could tell the form), ending with Orientation: Portrait,25.4mm; the title heading, only the details the page gives, and the centred SongInfo: line after them; one part per section, named as on the page.
+- SpeedMarks: says where this page draws its speed lines (Below unless they are above the swaras).
 - Tala: has ,Show only if the page writes the tala among the song's details.`
 
 const SCRIPT_NAMES: Record<RecognitionHints['script'], string> = {
