@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { MAX_NOTATION_BYTES, NotNotation, decodeLegacy, looksBinary, readNotationFile } from '../src/lib/files';
+import { MAX_NOTATION_BYTES, NotNotation, decodeText, looksBinary, readNotationFile } from '../src/lib/files';
 
 describe('opening a file that should be notation', () => {
   test('ordinary notation, with Indian scripts, CRLF and an empty file, opens', async () => {
@@ -31,6 +31,18 @@ describe('old Windows text files', () => {
   test('real UTF-8 is left alone', async () => {
     const text = 'Heading: "café ಸ ரி"\n';
     expect(await readNotationFile(new File([text], 'new.txt'))).toBe(text);
-    expect(decodeLegacy(new TextEncoder().encode(text))).toBeNull();
+    expect(decodeText(new TextEncoder().encode(text))).toBe(text);
+  });
+  test('a Kannada file with one stray bad byte stays Kannada (only that byte is lost)', () => {
+    const kn = 'Title: "ಮೀವಲ್ಲ"\nL: ಸ ರಿ ಗ ಮ\n';
+    const bytes = new Uint8Array([...new TextEncoder().encode(kn), 0xff, 0x0a]);
+    expect(decodeText(bytes)).toBe(kn + '\uFFFD\n');
+  });
+  test('UTF-16 files (Notepad "Unicode") open, both byte orders', async () => {
+    const text = 'Title: "ತ"\nS: s r g m ||\n';
+    const le = new Uint8Array([0xff, 0xfe, ...[...text].flatMap((c) => [c.charCodeAt(0) & 255, c.charCodeAt(0) >> 8])]);
+    const be = new Uint8Array([0xfe, 0xff, ...[...text].flatMap((c) => [c.charCodeAt(0) >> 8, c.charCodeAt(0) & 255])]);
+    expect(await readNotationFile(new File([le], 'le.txt'))).toBe(text);
+    expect(await readNotationFile(new File([be], 'be.txt'))).toBe(text);
   });
 });

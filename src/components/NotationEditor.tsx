@@ -1,6 +1,7 @@
 import { convertPasted, hasIndic } from '../lib/paste-convert';
 import { toggleLineComments } from '../lib/comments';
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
+import { MAX_NOTATION_BYTES } from '../lib/files';
 import { highlightLines } from '../lib/highlight';
 import { complete } from '../lib/directives';
 import { tipAt, type DirectiveTip } from '../lib/directive-tips';
@@ -43,6 +44,8 @@ interface Props {
   /** the S: line being edited (the one above, for an L: line), or null; for the preview to follow */
   onCursorLine?: (line: number | null) => void;
   /** pasted Indian-script text was converted; original kept for "Keep original" */
+  /** a paste that would make the text bigger than a song can be */
+  onPasteRefused?: () => void;
   onPasteConverted?: (info: { start: number; original: string; converted: string; scriptName: string; languageWord: string }) => void;
 }
 
@@ -53,7 +56,7 @@ const KEYS: [string, string, string?][] = [
   ['S:', '\nS: '], ['L:', '\nL: '],
 ];
 
-export const NotationEditor = forwardRef<EditorHandle, Props>(function NotationEditor({ initialValue, issues = [], onIssue, onInput, onShortcut, onPasteConverted, onCursorLine }, ref) {
+export const NotationEditor = forwardRef<EditorHandle, Props>(function NotationEditor({ initialValue, issues = [], onIssue, onInput, onShortcut, onPasteConverted, onPasteRefused, onCursorLine }, ref) {
   const ta = useRef<HTMLTextAreaElement>(null);
   const hl = useRef<HTMLPreElement>(null);
   const gutter = useRef<HTMLDivElement>(null);
@@ -423,6 +426,12 @@ export const NotationEditor = forwardRef<EditorHandle, Props>(function NotationE
         }}
         onPaste={(e) => {
           const original = e.clipboardData.getData('text/plain');
+          const el0 = e.currentTarget;
+          if (el0.value.length - (el0.selectionEnd - el0.selectionStart) + original.length > MAX_NOTATION_BYTES) {
+            e.preventDefault(); // it would take minutes to draw
+            onPasteRefused?.();
+            return;
+          }
           if (!original || !hasIndic(original)) return; // ordinary paste
           e.preventDefault();
           const el = e.currentTarget;

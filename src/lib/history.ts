@@ -78,7 +78,8 @@ export function addSnapshot(text: string, opts: { reason?: string; skip?: string
   }
   const prev = mine >= 0 ? list[mine] : null;
   const start = prev ? (prev.since ?? prev.t) : 0;
-  if (!opts.reason && prev && now - start < EVERY_MINUTES * 60_000) {
+  // (0 or more: if the clock has gone back, the new work starts a version of its own)
+  if (!opts.reason && prev && now >= start && now - start < EVERY_MINUTES * 60_000) {
     list.splice(mine, 1);
     list.unshift({ ...snap, since: start });
   } else list.unshift(snap);
