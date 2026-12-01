@@ -9,6 +9,7 @@
  * Beta (see docs/manual.html), plus a few extensions marked as such there.
  */
 import { melaInfo } from './ragaMela';
+import { ragaSpellings, regionalNames, splitRagaNames } from './ragaNames';
 import { formatText, parseHeading, SAFE_COLOR, splitAttrs } from './heading';
 import { layoutSegment, type Segment } from './layout';
 import { parseMargin, parseMargins } from './page';
@@ -265,6 +266,8 @@ function parseUnsafe(input: string): NotationDoc {
   let pendingTala: string | null = null;
   const talaItem = (name: string): MetaItem => {
     const native = META_NATIVE[st.lang.lang];
+    // the song details say Rupaka for RupakaCapu, as books do
+    name = name.replace(/^Rupaka Capu\b/, 'Rupaka');
     const item: MetaItem = { label: native ? native.tala : META_LABELS.tala, kind: 'tala', value: name, lang: st.lang };
     if (st.lang.lang !== 'english') {
       const native = NATIVE_TALA_WORDS[st.lang.lang] || {};
@@ -348,17 +351,28 @@ function parseUnsafe(input: string): NotationDoc {
       }
     }
     // lang: the script of the label and the name, so LanguageFont reaches the song details too
+    // the raga's name for this song's language: a name given on the line ("Kannada nATakuriMji"),
+    // else the name this language's tradition uses (nATa for nATTai in Kannada), else as written
+    let shown = val;
+    if (META_KIND[key] === 'raga') {
+      const { name, names } = splitRagaNames(val);
+      const regional = regionalNames(name);
+      val = name;
+      shown = names[st.lang.lang] ?? regional?.[st.lang.lang] ?? name;
+    }
     const item: MetaItem = { label: META_LABELS[key] || key, kind: META_KIND[key], value: val, lang: st.lang };
+    if (shown !== val) item.text = shown;
     // In an Indian script the labels are written in that script, and names
     // (raga, composer) are transliterated like headings.
     const native = META_NATIVE[st.lang.lang];
     if (native && META_KIND[key]) item.label = native[META_KIND[key]];
     const kind = META_KIND[key];
     if (kind === 'aro' || kind === 'ava') item.short = (SCALE_SHORT[st.lang.lang] || { aro: 'Ar', ava: 'Av' })[kind];
-    if (st.lang.lang !== 'english' && !SWARA_META.has(key)) item.text = transliterate(val, st.lang);
+    if (st.lang.lang !== 'english' && !SWARA_META.has(key)) item.text = transliterate(shown, st.lang);
     // the raga's melakarta: "15 melakarta", "28 Harikāmbhōji janya" (not when the line already says something in brackets)
     if (kind === 'raga' && !/[()]/.test(val)) {
-      const m = melaInfo(val);
+      // any spelling of the raga will do for finding its melakarta
+      const m = ragaSpellings(val).map(melaInfo).find(Boolean) ?? null;
       if (m) {
         const words = MELA_WORDS[st.lang.lang] || MELA_WORDS.english;
         // a nasal before a consonant is written with the anusvara, as books do (ಹರಿಕಾಂಭೋಜಿ, not ಹರಿಕಾಮ್ಭೋಜಿ)
