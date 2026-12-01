@@ -54,9 +54,28 @@ export function looksBinary(text: string): boolean {
 /** Read a file that should hold notation; throws NotNotation when it can't. */
 export async function readNotationFile(file: File): Promise<string> {
   if (file.size > MAX_NOTATION_BYTES) throw new NotNotation('That file is too large to be notation');
-  const text = await file.text();
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const text = new TextDecoder().decode(bytes);
   if (looksBinary(text)) throw new NotNotation('That file isn’t text, so it can’t be notation');
-  return text;
+  return text.includes('\uFFFD') ? decodeLegacy(bytes) ?? text : text;
+}
+
+/**
+ * Text that isn't valid UTF-8 was most likely saved by an older Windows program
+ * (Notepad's "ANSI"): read it as Windows-1252, so "café" doesn't open as "caf�".
+ * null when the file really is UTF-8 (with a stray bad byte or two).
+ */
+export function decodeLegacy(bytes: Uint8Array): string | null {
+  try {
+    new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    return null;
+  } catch {
+    try {
+      return new TextDecoder('windows-1252').decode(bytes);
+    } catch {
+      return null;
+    }
+  }
 }
 
 /** Ask for a file to open. null if the person cancels. */

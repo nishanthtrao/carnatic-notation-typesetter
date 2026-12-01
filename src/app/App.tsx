@@ -46,8 +46,11 @@ interface Initial {
   recover?: { text: string; name: string; file: { path: string; name: string } | null } | null;
 }
 
+/** A name without the invisible characters that force text direction (they could show it reversed). */
+const plainName = (s: string) => s.replace(/[\u202A-\u202E\u2066-\u2069\u200E\u200F]/g, '').trim();
+
 /** Song title for the restore bar. */
-const titleOf = (t: string) => t.match(/^\s*Title\s*:\s*"?([^"\n]*)"?/im)?.[1].trim() || 'Untitled';
+const titleOf = (t: string) => plainName(t.match(/^\s*Title\s*:\s*"?([^"\n]*)"?/im)?.[1] || '') || 'Untitled';
 
 /** Decide what the editor starts with (shared link, file, recovered work, draft, example). */
 async function loadInitial(): Promise<Initial> {
@@ -117,9 +120,17 @@ function Editor({ initial }: { initial: Initial }) {
   // the S: line being edited, so the preview can mark and follow it
   const [editLine, setEditLine] = useState<number | null>(null);
   const [autoUpdate, setAutoUpdate] = useState(store.get(KEYS.auto) !== '0');
-  const [splitY, setSplitY] = useState(() => parseFloat(store.get(KEYS.split) || '') || 52);
-  const [splitX, setSplitX] = useState(() => parseFloat(store.get(KEYS.splitX) || '') || 42);
-  const [layout, setLayout] = useState<'side' | 'stack'>(() => (store.get(KEYS.layout) as 'side' | 'stack') || (window.innerWidth >= 1000 ? 'side' : 'stack'));
+  // stored sizes and layout are checked (anything odd falls back to the default)
+  const storedShare = (key: string, fallback: number) => {
+    const v = parseFloat(store.get(key) || '');
+    return v >= 18 && v <= 82 ? v : fallback; // the splitter's own range
+  };
+  const [splitY, setSplitY] = useState(() => storedShare(KEYS.split, 52));
+  const [splitX, setSplitX] = useState(() => storedShare(KEYS.splitX, 42));
+  const [layout, setLayout] = useState<'side' | 'stack'>(() => {
+    const v = store.get(KEYS.layout);
+    return v === 'side' || v === 'stack' ? v : window.innerWidth >= 1000 ? 'side' : 'stack';
+  });
   const [view, setView] = useState<'notation' | 'text'>('notation');
   const [issuesOpen, setIssuesOpen] = useState(false);
   const [docState, setDocState] = useState({ name: '', dirty: initial.dirty });
@@ -180,9 +191,9 @@ function Editor({ initial }: { initial: Initial }) {
   }, [toast]);
 
   const displayName = () => {
-    if (file.current) return file.current.name;
+    if (file.current) return plainName(file.current.name);
     const m = textRef.current.match(/^\s*Title\s*:\s*"?([^"\n]*)"?/im);
-    return (m && m[1].trim()) || 'Untitled';
+    return plainName((m && m[1].trim()) || '') || 'Untitled';
   };
 
   const shown = useRef({ name: '', dirty: false, path: null as string | null });
@@ -240,7 +251,8 @@ function Editor({ initial }: { initial: Initial }) {
   }, [text, autoUpdate, update, notifyState, keepDraft]);
 
   useEffect(() => {
-    document.title = (IS_DEV ? 'Dev · ' : '') + (doc.title ? doc.title + ' · Carnatic Notation' : 'Carnatic Music Notation Typesetter');
+    const name = plainName(doc.title);
+    document.title = (IS_DEV ? 'Dev · ' : '') + (name ? name + ' · Carnatic Notation' : 'Carnatic Music Notation Typesetter');
     let el = document.getElementById('pageStyle');
     if (!el) {
       el = document.createElement('style');

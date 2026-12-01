@@ -66,12 +66,14 @@ export async function readShareHash(hash = location.hash): Promise<string | null
       all.set(p, at);
       at += p.byteLength;
     }
-    return new TextDecoder().decode(all);
+    return new TextDecoder('utf-8', { fatal: true }).decode(all);
   }
   if (hash.startsWith('#t=')) {
     const bytes = bytesFromB64url(hash.slice(3));
     if (bytes.byteLength > MAX_SHARED_BYTES) throw new SharedLinkTooLarge();
-    return new TextDecoder().decode(bytes);
+    // an empty or damaged link is reported, not opened as an empty or garbled song
+    if (!bytes.byteLength) throw new Error('empty link');
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
   }
   return null;
 }
