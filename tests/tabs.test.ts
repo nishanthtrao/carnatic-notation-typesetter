@@ -38,3 +38,14 @@ describe('isTabOpen', () => {
     expect(await isTabOpen('other')).toBe(false);
   });
 });
+
+describe('making room when storage is full', () => {
+  test('shrinkHistory drops the older half, then the last one, then reports nothing left', async () => {
+    const { shrinkHistory } = await import('../src/lib/history');
+    for (let i = 0; i < 6; i++) addSnapshot('Title: "v' + i + '"\nS: s', { reason: 'Saved', now: Date.UTC(2026, 0, 1, i) });
+    expect(shrinkHistory()).toBe(true);
+    expect(loadHistory().map((s) => s.title)).toEqual(['v5', 'v4', 'v3']);
+    while (loadHistory().length) expect(shrinkHistory()).toBe(true);
+    expect(shrinkHistory()).toBe(false);
+  });
+});

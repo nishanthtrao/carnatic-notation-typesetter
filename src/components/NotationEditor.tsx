@@ -1,7 +1,7 @@
 import { convertPasted, hasIndic } from '../lib/paste-convert';
 import { toggleLineComments } from '../lib/comments';
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
-import { highlight } from '../lib/highlight';
+import { highlightLines } from '../lib/highlight';
 import { complete } from '../lib/directives';
 import { tipAt, type DirectiveTip } from '../lib/directive-tips';
 
@@ -92,24 +92,41 @@ export const NotationEditor = forwardRef<EditorHandle, Props>(function NotationE
     const t = ta.current;
     t.parentElement?.classList.toggle('more-right', t.scrollLeft + t.clientWidth < t.scrollWidth - 2);
   };
-  /** The line-number strip, with a marker on each line that has a problem. */
+  /**
+   * The line-number strip, with a marker on each line that has a problem.
+   * Only what changed is touched (numbers added or removed at the end, markers
+   * moved): redrawing every number on each key made long songs lag.
+   */
+  const shownIssues = useRef(new Map<number, string>());
   const paintNumbers = () => {
-    if (!numbers.current || !ta.current) return;
+    const box = numbers.current;
+    if (!box || !ta.current) return;
     const count = ta.current.value.split('\n').length;
-    const byLine = new Map<number, string[]>();
-    for (const w of issuesRef.current) byLine.set(w.line, [...(byLine.get(w.line) || []), w.message]);
-    const cur = currentLine();
-    let html = '';
-    for (let n = 1; n <= count; n++) {
-      const msgs = byLine.get(n);
-      const cls = 'ln' + (msgs ? ' issue' : '') + (n === cur ? ' cur' : '');
-      const title = msgs ? ' title="' + msgs.join('\n').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;') + '"' : '';
-      html += '<div class="' + cls + '" data-line="' + n + '"' + title + '>' + n + '</div>';
+    if (box.children.length > count) {
+      while (box.children.length > count) box.lastElementChild!.remove();
+    } else if (box.children.length < count) {
+      let html = '';
+      for (let n = box.children.length + 1; n <= count; n++) html += '<div class="ln" data-line="' + n + '">' + n + '</div>';
+      box.insertAdjacentHTML('beforeend', html);
     }
-    numbers.current.innerHTML = html;
-    reportLine();
+    const byLine = new Map<number, string>();
+    for (const w of issuesRef.current) byLine.set(w.line, byLine.has(w.line) ? byLine.get(w.line) + '\n' + w.message : w.message);
+    for (const [n] of shownIssues.current) {
+      if (byLine.has(n)) continue;
+      const el = box.children[n - 1] as HTMLElement | undefined;
+      el?.classList.remove('issue');
+      el?.removeAttribute('title');
+    }
+    for (const [n, msg] of byLine) {
+      const el = box.children[n - 1] as HTMLElement | undefined;
+      if (!el || shownIssues.current.get(n) === msg) continue;
+      el.classList.add('issue');
+      el.title = msg;
+    }
+    shownIssues.current = byLine;
     code.current?.style.setProperty('--digits', String(Math.max(2, String(count).length)));
-    shownLine.current = cur;
+    shownLine.current = 0; // re-mark the current line (the numbers may have moved under it)
+    markCurrent();
   };
   const currentLine = () => {
     const el = ta.current;
@@ -121,16 +138,42 @@ export const NotationEditor = forwardRef<EditorHandle, Props>(function NotationE
     reportLine();
     const n = currentLine();
     if (n === shownLine.current || !numbers.current) return;
-    numbers.current.children[shownLine.current - 1]?.classList.remove('cur');
+    numbers.current.querySelector('.cur')?.classList.remove('cur');
     numbers.current.children[n - 1]?.classList.add('cur');
     shownLine.current = n;
   };
   const frame = useRef(0);
+  // the coloured copy, one <span> per line; only the lines that changed are replaced
+  const shownLines = useRef<string[]>([]);
+  const paintText = () => {
+    const box = hl.current;
+    if (!box || !ta.current) return;
+    const next = highlightLines(ta.current.value);
+    const prev = shownLines.current;
+    const wrap = (html: string) => '<span class="hl-line">' + html + '\n</span>';
+    if (box.children.length !== prev.length) {
+      box.innerHTML = next.map(wrap).join('');
+    } else {
+      // keep the unchanged lines at the start and the end, replace the middle
+      let a = 0;
+      while (a < prev.length && a < next.length && prev[a] === next[a]) a++;
+      let b = 0;
+      while (b < prev.length - a && b < next.length - a && prev[prev.length - 1 - b] === next[next.length - 1 - b]) b++;
+      for (let k = prev.length - b - 1; k >= a; k--) box.children[k].remove();
+      const html = next.slice(a, next.length - b).map(wrap).join('');
+      const after = box.children[a];
+      if (!html) {
+        /* lines only removed */
+      } else if (after) after.insertAdjacentHTML('beforebegin', html);
+      else box.insertAdjacentHTML('beforeend', html);
+    }
+    shownLines.current = next;
+  };
   const paint = () => {
     cancelAnimationFrame(frame.current);
     frame.current = requestAnimationFrame(() => {
       if (!hl.current || !ta.current) return;
-      hl.current.innerHTML = highlight(ta.current.value);
+      paintText();
       paintNumbers();
       sync();
     });

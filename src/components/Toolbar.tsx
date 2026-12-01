@@ -2,6 +2,17 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from './Icons';
 
+const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad|iPod/.test(navigator.userAgent);
+const TOUCH_ONLY = typeof matchMedia === 'function' && matchMedia('(hover: none) and (pointer: coarse)').matches;
+
+/** Shortcut hints as this device writes them: ⌘S on Apple, Ctrl+S elsewhere, none without a keyboard. */
+export function shortcutHints(title: string, desktop: boolean, mac = IS_MAC, touchOnly = TOUCH_ONLY): string {
+  let t = title;
+  if (!desktop) t = t.replace(' (⌘N)', ''); // a browser keeps ⌘N / Ctrl+N for a new window
+  if (touchOnly) return t.replace(/\s*\([^)]*⌘[^)]*\)/g, '');
+  return mac ? t : t.replace(/⇧⌘/g, 'Ctrl+Shift+').replace(/⌘/g, 'Ctrl+');
+}
+
 export type Command =
   | 'new' | 'open' | 'save' | 'saveAs' | 'history' | 'assist' | 'letters' | 'update' | 'align' | 'photo'
   | 'examples' | 'share' | 'exportPdf' | 'print' | 'tour';
@@ -44,7 +55,7 @@ const GROUPS: Item[][] = [
 const HELP_URL = 'docs/manual.html';
 
 export function Toolbar({ onCommand, desktop }: { onCommand: (c: Command) => void; desktop: boolean }) {
-  const groups = GROUPS.map((g) => g.filter((it) => !it.only || (it.only === 'desktop') === desktop));
+  const groups = GROUPS.map((g) => g.filter((it) => !it.only || (it.only === 'desktop') === desktop).map((it) => ({ ...it, title: shortcutHints(it.title, desktop) })));
   const secondary = groups.flat().filter((it) => it.secondary);
   return (
     <nav className="toolbar" aria-label="Commands">

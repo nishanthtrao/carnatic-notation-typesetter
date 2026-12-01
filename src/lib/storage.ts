@@ -7,11 +7,13 @@ export const store = {
       return null;
     }
   },
-  set(key: string, value: string): void {
+  /** false when the browser refused (storage full, or blocked) */
+  set(key: string, value: string): boolean {
     try {
       localStorage.setItem(key, value);
+      return true;
     } catch {
-      /* ignore */
+      return false;
     }
   },
   remove(key: string): void {

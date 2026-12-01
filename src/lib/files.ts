@@ -35,12 +35,36 @@ export function canPickFiles(): boolean {
 
 const cancelled = (e: unknown) => e instanceof DOMException && e.name === 'AbortError';
 
+/** Notation is small text; anything bigger is surely something else (and would freeze the page). */
+export const MAX_NOTATION_BYTES = 5 * 1024 * 1024;
+
+/** A file that can't be notation: too large, or not text. Its message is for the person. */
+export class NotNotation extends Error {}
+
+/** Text with NUL bytes, or many characters that are not text, is not a text file. */
+export function looksBinary(text: string): boolean {
+  const head = text.slice(0, 65536);
+  if (!head) return false;
+  if (head.includes('\0')) return true;
+  let bad = 0;
+  for (const ch of head) if (ch === '\uFFFD' || (ch < ' ' && ch !== '\n' && ch !== '\r' && ch !== '\t')) bad++;
+  return bad / head.length > 0.1;
+}
+
+/** Read a file that should hold notation; throws NotNotation when it can't. */
+export async function readNotationFile(file: File): Promise<string> {
+  if (file.size > MAX_NOTATION_BYTES) throw new NotNotation('That file is too large to be notation');
+  const text = await file.text();
+  if (looksBinary(text)) throw new NotNotation('That file isn’t text, so it can’t be notation');
+  return text;
+}
+
 /** Ask for a file to open. null if the person cancels. */
 export async function pickFileToOpen(): Promise<{ handle: FileHandle; name: string; text: string } | null> {
   try {
     const [handle] = await (window as unknown as PickerWindow).showOpenFilePicker!({ types: TYPES, multiple: false });
     const file = await handle.getFile();
-    return { handle, name: file.name, text: await file.text() };
+    return { handle, name: file.name, text: await readNotationFile(file) };
   } catch (e) {
     if (cancelled(e)) return null;
     throw e;

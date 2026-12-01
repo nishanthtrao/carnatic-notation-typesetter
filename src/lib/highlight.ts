@@ -77,26 +77,48 @@ function line(text: string): string {
   return head('kw-' + group) + plainValue(value);
 }
 
+// Lines repeat a lot while typing (only one changes per key), so their colours are kept.
+const memo = new Map<string, string>();
+function cachedLine(text: string): string {
+  let html = memo.get(text);
+  if (html === undefined) {
+    if (memo.size > 20000) memo.clear();
+    html = line(text);
+    memo.set(text, html);
+  }
+  return html;
+}
+
 /**
- * The whole text as highlighted HTML. <!-- … --> comments may span lines and
- * sit anywhere; everything else is coloured line by line.
+ * The text as highlighted HTML, one string per line. <!-- … --> comments may
+ * span lines and sit anywhere; everything else is coloured line by line.
  */
-export function highlight(text: string): string {
-  let out = '';
+export function highlightLines(text: string): string[] {
+  const out: string[] = [''];
+  // add text that may hold line breaks; each break starts the next line
+  const add = (pieces: string[], wrap: (piece: string, first: boolean) => string) =>
+    pieces.forEach((piece, k) => {
+      if (k > 0) out.push('');
+      out[out.length - 1] += wrap(piece, k === 0);
+    });
   let i = 0;
   while (i < text.length) {
     const open = text.indexOf('<!--', i);
     const chunk = open < 0 ? text.slice(i) : text.slice(i, open);
-    const lines = chunk.split('\n');
     // text right after a comment, on the same line, is the end of that line
     const midLine = i > 0 && text[i - 1] !== '\n';
-    out += lines.map((l, k) => (k === 0 && midLine ? esc(l) : line(l))).join('\n');
+    add(chunk.split('\n'), (l, first) => (first && midLine ? esc(l) : cachedLine(l)));
     if (open < 0) break;
     const close = text.indexOf('-->', open + 4);
     const end = close < 0 ? text.length : close + 3;
-    out += span('comment', text.slice(open, end));
+    add(text.slice(open, end).split('\n'), (piece) => span('comment', piece));
     i = end;
   }
+  return out;
+}
+
+/** The whole text as highlighted HTML. */
+export function highlight(text: string): string {
   // a trailing newline needs something after it, or the last line has no height
-  return out + '\n';
+  return highlightLines(text).join('\n') + '\n';
 }
