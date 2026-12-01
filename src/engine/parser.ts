@@ -240,7 +240,7 @@ function parseUnsafe(input: string): NotationDoc {
     gati: 'catusra',
     songGati: 'catusra',
     lang: { lang: 'english', opts: {} },
-    speedMarks: 'above',
+    speedMarks: 'below', // as most books draw them
     phraseEnds: { style: 'hide', space: PHRASE_GAP },
     smartLyric: false,
     perRow: null,
