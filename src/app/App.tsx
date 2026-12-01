@@ -30,7 +30,7 @@ import { TAB_ID, holdTabLock, isTabOpen } from '../lib/tab';
 import { alignText } from '../lib/align';
 import { desk, inFrame, type DesktopFile } from '../lib/desktop';
 import { readShareHash, SharedLinkTooLarge } from '../lib/share';
-import { NotNotation, safeFileName, canPickFiles, downloadText, pickFileToOpen, pickFileToSave, readNotationFile, writeFile, type FileHandle } from '../lib/files';
+import { MAX_NOTATION_BYTES, NotNotation, safeFileName, canPickFiles, downloadText, pickFileToOpen, pickFileToSave, readNotationFile, writeFile, type FileHandle } from '../lib/files';
 import { KEYS, store } from '../lib/storage';
 import { IS_DEV } from '../lib/channel';
 import APP_ICON from '../assets/app-icon.png';
@@ -182,6 +182,7 @@ function Editor({ initial }: { initial: Initial }) {
   const file = useRef(initial.file);
   const textRef = useRef(initial.text);
   const [recover, setRecover] = useState(initial.recover ?? null);
+  const recoverTooBig = !!recover && recover.text.length > MAX_NOTATION_BYTES;
   // web: the file Save writes to (Chrome/Edge file pickers)
   const webHandle = useRef<FileHandle | null>(null);
 
@@ -639,13 +640,20 @@ function Editor({ initial }: { initial: Initial }) {
         {recover && (
           <div className="recover-bar" role="status">
             <span>
-              You have unsaved work from your last visit: <b>{recover.name}</b>
+              {recoverTooBig ? 'Unsaved work from your last visit is too long to open here: ' : 'You have unsaved work from your last visit: '}
+              <b>{recover.name}</b>
             </span>
             <button
               type="button"
               className="primary"
               onClick={() => {
                 const r = recover;
+                if (recoverTooBig) {
+                  // it would take minutes to draw: keep it as a file instead
+                  downloadText(safeFileName(r.name, 'Unsaved notation') + '.txt', r.text);
+                  say('Downloaded your unsaved work as a file');
+                  return;
+                }
                 setRecover(null);
                 store.remove(KEYS.recover);
                 setAll(r.text, 'Restored your unsaved work', r.file);
@@ -653,7 +661,7 @@ function Editor({ initial }: { initial: Initial }) {
                 notifyState();
               }}
             >
-              Restore
+              {recoverTooBig ? 'Download' : 'Restore'}
             </button>
             <button
               type="button"
@@ -701,7 +709,7 @@ function Editor({ initial }: { initial: Initial }) {
             onInput={onInput}
             onShortcut={(cmd) => commands[cmd]()}
             onCursorLine={setEditLine}
-            onPasteRefused={() => say('That’s more text than a song needs, so it wasn’t pasted')}
+            onPasteRefused={() => say('That’s more text than a song needs, so it wasn’t added')}
             onPasteConverted={({ start, original, converted, scriptName, languageWord }) => {
               const ed = editor.current!;
               const lang = lettersContext(ed.getValue(), ed.lineInfo()).lang;
@@ -808,6 +816,13 @@ function Editor({ initial }: { initial: Initial }) {
         onClose={() => setDialog(null)}
         current={text}
         onRestore={(snap) => {
+          if (snap.text.length > MAX_NOTATION_BYTES) {
+            // it would take minutes to draw: keep it as a file instead
+            setDialog(null);
+            downloadText(safeFileName(titleOf(snap.text), 'Earlier version') + '.txt', snap.text);
+            say('Downloaded that version as a file');
+            return;
+          }
           addSnapshot(textRef.current, { reason: 'Before restoring', skip: newSongTemplate });
           afterClose.current = () => {
             const ed = editor.current!;

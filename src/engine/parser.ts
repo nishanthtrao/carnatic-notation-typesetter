@@ -8,7 +8,7 @@
  * Implements the input format of Carnatic Music Notation Typesetter v1.5
  * Beta (see docs/manual.html), plus a few extensions marked as such there.
  */
-import { melaInfo } from './ragaMela';
+import { asBooksWrite, listSpelling, melaInfo } from './ragaMela';
 import { ragaSpellings, regionalNames, splitRagaNames } from './ragaNames';
 import { formatText, parseHeading, SAFE_COLOR, splitAttrs } from './heading';
 import { layoutSegment, type Segment } from './layout';
@@ -352,13 +352,16 @@ function parseUnsafe(input: string): NotationDoc {
     }
     // lang: the script of the label and the name, so LanguageFont reaches the song details too
     // the raga's name for this song's language: a name given on the line ("Kannada nATakuriMji"),
-    // else the name this language's tradition uses (nATa for nATTai in Kannada), else as written
+    // else the name this language's tradition uses (nATa for nATTai in Kannada), else as written;
+    // in an Indian script a name written as an English word (Kalyani) takes the raga list's
+    // spelling (kalyANi), so it isn't read letter by letter as the scheme (Kಅಲ್ಯನಿ)
     let shown = val;
     if (META_KIND[key] === 'raga') {
       const { name, names } = splitRagaNames(val);
       const regional = regionalNames(name);
       val = name;
       shown = names[st.lang.lang] ?? regional?.[st.lang.lang] ?? name;
+      if (st.lang.lang !== 'english') shown = listSpelling(shown) ?? shown;
     }
     const item: MetaItem = { label: META_LABELS[key] || key, kind: META_KIND[key], value: val, lang: st.lang };
     if (shown !== val) item.text = shown;
@@ -375,9 +378,9 @@ function parseUnsafe(input: string): NotationDoc {
       const m = ragaSpellings(val).map(melaInfo).find(Boolean) ?? null;
       if (m) {
         const words = MELA_WORDS[st.lang.lang] || MELA_WORDS.english;
-        // a nasal before a consonant is written with the anusvara, as books do (ಹರಿಕಾಂಭೋಜಿ, not ಹರಿಕಾಮ್ಭೋಜಿ)
-        // (and so is a final m: ಧೀರಶಂಕರಾಭರಣಂ)
-        const typed = m.parentTyped.replace(/[nmN](?=(?:k|g|c|j|T|D|t|d|p|b|s|S|h))/g, 'M').replace(/(?<=[aeiouAEIOU])m\b/g, 'M');
+        // the melakarta by its name in this language's tradition too (calanATa in Kannada)
+        const parentTyped = regionalNames(m.parentTyped)?.[st.lang.lang] ?? m.parentTyped;
+        const typed = asBooksWrite(parentTyped); // with the anusvara, as books write it (ಹರಿಕಾಂಭೋಜಿ, not ಹರಿಕಾಮ್ಭೋಜಿ)
         const parent = st.lang.lang === 'english' ? m.parentName : transliterate(typed, st.lang);
         item.note = m.melakarta ? m.mela + ' ' + words.melakarta : m.mela + ' ' + parent + ' ' + words.janya;
       }
