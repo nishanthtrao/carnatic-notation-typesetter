@@ -1,4 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
+import { splitRagaNames } from '../engine/ragaNames';
+
+/** How a language is named on a Raga line. */
+const LANG_WORD: Record<string, string> = { english: 'English', kannada: 'Kannada', telugu: 'Telugu', tamil: 'Tamil', malayalam: 'Malayalam', devanagari: 'Sanskrit' };
 import { RagaPicker } from './RagaPicker';
 import type { Raga } from '../lib/ragas';
 import { Modal } from '../components/Modal';
@@ -1027,7 +1031,10 @@ function ScalePreview({ text }: { text: string }) {
 function ScaleForm({ value, line, context, onClose, onApply }: { value: string; line: string; context: string; onClose: () => void; onApply: (t: string) => void }) {
   const lines = value.split('\n');
   const find = (re: RegExp) => (lines.find((l) => re.test(l)) || '').replace(/^[^:]*:\s*/, '').trim();
-  const [raga, setRaga] = useState(find(/^\s*raga(m)?\s*:/i));
+  // the raga's name; names given for other languages (", Kannada nATakuriMji") are kept as they are
+  const ragaLine = find(/^\s*raga(m)?\s*:/i);
+  const ragaExtras = Object.entries(splitRagaNames(ragaLine).names).map(([l, n]) => ', ' + LANG_WORD[l] + ' ' + n).join('');
+  const [raga, setRaga] = useState(splitRagaNames(ragaLine).name);
   const [aro, setAro] = useState(find(/^\s*arohana(m)?\s*:/i));
   const [ava, setAva] = useState(find(/^\s*avarohana(m)?\s*:/i));
   const [target, setTarget] = useState<'aro' | 'ava'>(/^\s*avarohana/i.test(line) ? 'ava' : 'aro');
@@ -1040,7 +1047,7 @@ function ScaleForm({ value, line, context, onClose, onApply }: { value: string; 
     return () => clearTimeout(t);
   }, []);
 
-  const output = [raga.trim() && 'Raga: ' + raga.trim(), aro.trim() && 'Arohana: ' + aro.trim(), ava.trim() && 'Avarohana: ' + ava.trim()].filter(Boolean).join('\n');
+  const output = [raga.trim() && 'Raga: ' + raga.trim() + ragaExtras, aro.trim() && 'Arohana: ' + aro.trim(), ava.trim() && 'Avarohana: ' + ava.trim()].filter(Boolean).join('\n');
   const aroBad = badSwaras(aro);
   const avaBad = badSwaras(ava);
   const ok = !aroBad.length && !avaBad.length;
