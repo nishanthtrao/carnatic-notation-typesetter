@@ -401,10 +401,21 @@ function toScript(tokens: Token[], scriptName: IndicScript, opts: LangOpts): str
         out += glyph + sc.virama + q;
       }
     } else if (tk.t === 'v') out += sc.vowels[tk.k as VowelKey];
-    else if (tk.t === 'm') out += tk.k === 'M' ? sc.M : sc.H;
+    else if (tk.t === 'm') out += tk.k === 'M' ? (tamil ? tamilNasal(next) : sc.M) : sc.H;
     else out += tk.k;
   }
   return out;
+}
+
+// Tamil has no anusvara: it writes the nasal of the letter that follows,
+// as in சங்கீதம் (saMgItaM), ஶங்கராபரணம் (SaMkarAbharaNaM), பஞ்சம (paMcama).
+function tamilNasal(next: Token | undefined): string {
+  const k = next && next.t === 'c' ? next.k : '';
+  if (/^(k|kh|g|gh)$/.test(k)) return 'ங்';
+  if (/^(c|ch|j|jh)$/.test(k)) return 'ஞ்';
+  if (/^(T|Th|D|Dh)$/.test(k)) return 'ண்';
+  if (/^(t|th|d|dh)$/.test(k)) return 'ந்';
+  return 'ம்';
 }
 
 // Tamil has two n letters: ந (dental) and ன (alveolar). Before த it is ந. In
