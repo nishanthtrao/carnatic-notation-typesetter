@@ -17,17 +17,35 @@ export interface PdfPages {
 
 /** Draws the first `max` pages of a PDF as JPEG images, about 2,576 px on the long edge. */
 export async function pdfPages(file: File, max: number): Promise<PdfPages> {
-  const [pdfjs, worker] = await Promise.all([import('pdfjs-dist'), import('pdfjs-dist/build/pdf.worker.min.mjs?url')]);
-  pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
-  const here = (path: string) => new URL(path, document.baseURI).href;
-  const task = pdfjs.getDocument({
-    data: new Uint8Array(await file.arrayBuffer()),
-    // the site's Content-Security-Policy doesn't allow WebAssembly; PDF.js has
-    // plain-JavaScript image decoders for scans too
-    useWasm: false,
-    wasmUrl: here('pdfjs/wasm/'),
-    standardFontDataUrl: here('pdfjs/standard_fonts/'),
+  // the legacy build: the same reader made to work in older browsers too (the
+  // modern one needs Chrome 119 / Safari 17.4 and fails with a developer message)
+  // (plus pdf-polyfills, here and in its worker, for what the legacy build leaves out)
+  await import('./pdf-polyfills');
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs').catch(() => {
+    throw new Error('The PDF reader could not be loaded. Check the connection and try again, or add the pages as photos.');
   });
+  if (!pdfjs.GlobalWorkerOptions.workerPort) {
+    try {
+      // built as a classic script, so browsers without module workers (Safari 14) can run it
+      pdfjs.GlobalWorkerOptions.workerPort = new Worker(new URL('./pdf-worker.ts', import.meta.url));
+    } catch {
+      throw new Error('This browser can’t open PDFs here. Update it, or add the pages as photos.');
+    }
+  }
+  const here = (path: string) => new URL(path, document.baseURI).href;
+  let task: ReturnType<typeof pdfjs.getDocument>;
+  try {
+    task = pdfjs.getDocument({
+      data: new Uint8Array(await file.arrayBuffer()),
+      // the site's Content-Security-Policy doesn't allow WebAssembly; PDF.js has
+      // plain-JavaScript image decoders for scans too
+      useWasm: false,
+      wasmUrl: here('pdfjs/wasm/'),
+      standardFontDataUrl: here('pdfjs/standard_fonts/'),
+    });
+  } catch {
+    throw new Error('This browser can’t open PDFs here. Update it, or add the pages as photos.');
+  }
   let doc: Awaited<typeof task.promise>;
   try {
     doc = await task.promise;

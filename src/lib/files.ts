@@ -45,7 +45,7 @@ export function safeFileName(title: string | undefined, fallback = 'notation'): 
   let name = (title || '')
     .replace(/[\\/:*?"<>|\u0000-\u001f\u007f\u200e\u200f\u202a-\u202e\u2066-\u2069]+/g, '')
     // half of a character pair on its own (it can't be written in a file name)
-    .replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, '')
+    .replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]|[\uD800-\uDFFF]/g, (c) => (c.length === 2 ? c : ''))
     .replace(/\s+/g, ' ')
     .replace(/^[\s.]+|[\s.]+$/g, '');
   // at most 100 characters and 200 bytes (Indian scripts take 3 bytes a letter), so a name

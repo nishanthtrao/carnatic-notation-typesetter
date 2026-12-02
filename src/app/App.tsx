@@ -27,7 +27,7 @@ import { ShareDialog } from '../dialogs/ShareDialog';
 import { HistoryDialog } from '../dialogs/HistoryDialog';
 import { shrinkHistory, addSnapshot } from '../lib/history';
 import { TAB_ID, holdTabLock, isTabOpen } from '../lib/tab';
-import { alignLineAt, alignText, changedRange, keepCursor } from '../lib/align';
+import { alignLineAt, alignText, changedRange, isLoneLyricLine, keepCursor } from '../lib/align';
 import { desk, inFrame, type DesktopFile } from '../lib/desktop';
 import { readShareHash, SharedLinkTooLarge } from '../lib/share';
 import { MAX_NOTATION_BYTES, NotNotation, safeFileName, canPickFiles, downloadText, pickFileToOpen, pickFileToSave, readNotationFile, writeFile, type FileHandle } from '../lib/files';
@@ -391,7 +391,8 @@ function Editor({ initial }: { initial: Initial }) {
         const ed = editor.current!;
         const before = ed.getValue();
         const after = alignLineAt(before, ed.lineInfo().index);
-        if (after === null) return say('Put the cursor on an S or L line to align it');
+        if (after === null)
+          return say(isLoneLyricLine(before, ed.lineInfo().index) ? 'This L line has no S line right above it to line up with' : 'Put the cursor on an S or L line to align it');
         if (after === before) return say('This line is already aligned');
         applyAlign(before, after);
         say('Lyrics lined up on this line');

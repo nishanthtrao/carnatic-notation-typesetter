@@ -42,3 +42,24 @@ test('Align keeps lyrics past the last swara instead of dropping them', () => {
   const out = alignText('S: s r g ||\nL: a b c d e');
   expect(out.split('\n')[1].replace(/\s+/g, ' ')).toBe('L: a b c d e');
 });
+
+describe('Align keeps what was typed', () => {
+  test('lowercase s: and l: stay lowercase', () => {
+    expect(alignText('s: s r g ||\nl: aaa b c').split('\n').map((l) => l.slice(0, 2))).toEqual(['s:', 'l:']);
+  });
+  test('no space is left at the end of a line', () => {
+    for (const l of alignText('S: "only label"\nL: a\nS: s r ||\nL: aaaa').split('\n')) expect(l).toBe(l.trimEnd());
+  });
+  test('lyrics in an Indian script are lined up by letters, not by the signs on them', () => {
+    const [s, l] = alignText('S: s r g m ||\nL: ಸಾಮಜ ವರ ಗ ಮನ').split('\n');
+    // ಸಾಮಜ is three letters with a vowel sign: r starts three columns (plus a space) after s
+    expect(s).toBe('S: s   r  g m  ||');
+    expect(l).toBe('L: ಸಾಮಜ ವರ ಗ ಮನ');
+  });
+  test('a lone L line is recognised', async () => {
+    const { isLoneLyricLine } = await import('../src/lib/align');
+    expect(isLoneLyricLine('S: s r ||\n\nL: a b', 2)).toBe(true);
+    expect(isLoneLyricLine('S: s r ||\nL: a b', 1)).toBe(false);
+    expect(isLoneLyricLine('Title: "x"', 0)).toBe(false);
+  });
+});

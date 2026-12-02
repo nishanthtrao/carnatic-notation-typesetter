@@ -83,7 +83,7 @@ export function melaInfo(ragaName: string): MelaInfo | null {
  * Tamil, which has no anusvara, still gets the nasal of the next letter.
  */
 export const asBooksWrite = (typed: string) =>
-  typed.replace(/[nmN](?=(?:k|g|c|j|T|D|t|d|p|b|s|S|h))/g, 'M').replace(/(?<=[aeiouAEIOU])m\b/g, 'M');
+  typed.replace(/[nmN](?=(?:k|g|c|j|T|D|t|d|p|b|s|S|h))/g, 'M').replace(/([aeiouAEIOU])m\b/g, '$1M');
 
 /**
  * A raga name written as an English word ("Kalyani", "Mohana", "Sri Ranjani"), in the

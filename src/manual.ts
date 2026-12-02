@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: GPL-2.0-only
  */
 import { parse, render } from './engine';
+import { startCqFallback } from './lib/cqFallback';
 import { highlight } from './lib/highlight';
 
 // Each example: a card with the input, coloured as in the editor, and the
@@ -29,6 +30,7 @@ const sheets = Array.from(document.querySelectorAll<HTMLPreElement>('pre.ex')).m
 });
 for (const pre of document.querySelectorAll<HTMLPreElement>('pre.plain')) pre.innerHTML = highlight(pre.textContent || '').replace(/\n$/, '');
 
+startCqFallback();
 const draw = () => {
   for (const s of sheets) render(parse(s.source), s.out);
 };
