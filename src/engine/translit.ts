@@ -300,11 +300,15 @@ export function fromScript(text: string): string {
     if (R.cons.has(g)) return [R.cons.get(g)!, 1]; // a following nukta (क़) is skipped below
     return null;
   };
+  // Tamil: the consonant just written with a virama (ப் in ப்ரு³), which a mark after the
+  // whole cluster belongs to when it can't belong to the last letter (ரு³: b + ru)
+  let half: { at: number; key: string } | null = null;
   while (i < src.length) {
     const ch = src[i];
     const s = scriptOf(ch);
     if (!s) {
       units.push(ch);
+      half = null;
       i++;
       continue;
     }
@@ -332,17 +336,34 @@ export function fromScript(text: string): string {
       }
       if (s === 'tamil' && SUPERSCRIPT_QUAL.includes(src[i] || '')) {
         qualKey = R.qual.get(SCRIPTS.tamil.cons[key] + src[i]) || null;
+        let vocalicR = false;
+        if (!qualKey && half) {
+          const q = R.qual.get(SCRIPTS.tamil.cons[half.key] + src[i]);
+          if (q) {
+            units[half.at] = TYPED[q] || q;
+            // ்ரு with the mark after it is how Tamil writes the vowel ṛ (bR: ப்ரு³)
+            vocalicR = (TYPED[key] || key) === 'r' && vowel === 'u';
+          }
+        }
         i += 1;
+        if (vocalicR) {
+          units.push('R');
+          half = null;
+          continue;
+        }
       }
       if (qualKey) key = qualKey;
       const typed = TYPED[key] || key;
+      half = null;
       if (vowel) units.push(typed, vowel);
       else if (src[i] === R.virama) {
         units.push(typed);
+        half = { at: units.length - 1, key };
         i += 1;
         if (s === 'tamil' && SUPERSCRIPT_QUAL.includes(src[i] || '')) {
           const q = R.qual.get(SCRIPTS.tamil.cons[key] + src[i]);
           if (q) units[units.length - 1] = TYPED[q] || q;
+          half = null;
           i += 1;
         }
       } else units.push(typed, 'a');

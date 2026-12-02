@@ -113,6 +113,13 @@ function Editor({ initial }: { initial: Initial }) {
   // Run an editor action once the current dialog has closed (a closing <dialog>
   // moves focus, so the editor must be focused after that, not before).
   const afterClose = useRef<(() => void) | null>(null);
+  // An edit made while a window is open can't go into the browser's undo history (the
+  // editor can't take focus behind it), so Assist and Scan wait for theirs to close.
+  const whenNoDialog = (fn: () => void) => {
+    let frames = 0;
+    const go = () => (document.querySelector('dialog[open]') && frames++ < 90 ? requestAnimationFrame(go) : fn());
+    requestAnimationFrame(go);
+  };
   const appRef = useRef<HTMLElement>(null);
 
   const [text, setText] = useState(initial.text);
@@ -555,17 +562,22 @@ function Editor({ initial }: { initial: Initial }) {
     if (mode === 'replace') {
       if (!(await confirmReplace())) return;
       addSnapshot(textRef.current, { reason: 'Before replacing', skip: newSongTemplate });
-      editor.current!.replaceRange(0, editor.current!.getValue().length, t);
-      file.current = null;
-      notifyState();
-      say('Notation replaced with the photo reading');
+      whenNoDialog(() => {
+        editor.current!.replaceRange(0, editor.current!.getValue().length, t);
+        file.current = null;
+        notifyState();
+        update();
+        say('Notation replaced with the photo reading');
+      });
     } else {
       const li = editor.current!.lineInfo();
       const at = li.text.trim() ? li.end : li.start;
-      editor.current!.replaceRange(at, at, (li.text.trim() ? '\n' : '') + t.replace(/\n+$/, '') + '\n');
-      say('Inserted the photo reading');
+      whenNoDialog(() => {
+        editor.current!.replaceRange(at, at, (li.text.trim() ? '\n' : '') + t.replace(/\n+$/, '') + '\n');
+        update();
+        say('Inserted the photo reading');
+      });
     }
-    update();
   };
 
   // ---- Assist ------------------------------------------------------------------------
@@ -593,10 +605,12 @@ function Editor({ initial }: { initial: Initial }) {
   const applyAssist = (t: string, insert: boolean) => {
     const range = assist && assist.kind === 'form' ? assist.range : undefined;
     setAssist(null);
-    const li = editor.current!.lineInfo();
-    if (range) editor.current!.replaceRange(range[0], range[1], t);
-    else if (insert) editor.current!.replaceRange(li.end, li.end, '\n' + t);
-    else editor.current!.replaceRange(li.start, li.end, t);
+    const ed = editor.current!;
+    const li = ed.lineInfo();
+    const [start, end, text] = range ? [range[0], range[1], t] : insert ? [li.end, li.end, '\n' + t] : [li.start, li.end, t];
+    // OK without changing anything leaves the line exactly as it was typed
+    if (ed.getValue().slice(start, end) === text) return;
+    whenNoDialog(() => ed.replaceRange(start, end, text));
   };
   const chooseForm = (name: FormName) => {
     const li = editor.current!.lineInfo();
@@ -701,82 +715,89 @@ function Editor({ initial }: { initial: Initial }) {
         ref={appRef}
         style={{ ['--split-x' as string]: splitX + '%', ['--split-y' as string]: splitY + '%' }}
       >
-        <section className="preview-pane" data-tour="preview" aria-label="Notation preview">
-          <Preview zoomable doc={doc} followLine={editLine} landscape={doc.page.orientation === 'landscape'} onJumpToLine={(n) => { setView('text'); setTimeout(() => editor.current?.goToLine(n), 0); }} />
-        </section>
-
-        <Splitter
-          orientation={layout === 'side' ? 'vertical' : 'horizontal'}
-          value={layout === 'side' ? splitX : splitY}
-          container={appRef}
-          onChange={(p) => {
-            if (layout === 'side') {
-              setSplitX(p);
-              store.set(KEYS.splitX, String(p));
-            } else {
-              setSplitY(p);
-              store.set(KEYS.split, String(p));
-            }
-          }}
-        />
-
-        <section className="editor-pane" data-tour="editor" aria-label="Notation input">
-          <NotationEditor
-            ref={editor}
-            initialValue={initial.text}
-            issues={doc.warnings}
-            onIssue={(w) => toast('Line ' + w.line + ': ' + w.message)}
-            onInput={onInput}
-            onShortcut={(cmd) => commands[cmd]()}
-            onCursorLine={setEditLine}
-            onPasteRefused={() => say('That’s more text than a song needs, so it wasn’t added')}
-            onPasteConverted={({ start, original, converted, scriptName, languageWord }) => {
-              const ed = editor.current!;
-              const lang = lettersContext(ed.getValue(), ed.lineInfo()).lang;
-              const wanted = languageWord.toLowerCase() === 'sanskrit' ? 'devanagari' : languageWord.toLowerCase();
-              const tip = languageWord && lang !== wanted ? ' Add “Language: ' + languageWord + '” above it to print it in ' + scriptName + '.' : '';
-              toast('Converted the pasted ' + (scriptName || 'text') + ' into the typing scheme.' + tip, {
-                label: 'Keep original',
-                run: () => {
-                  const now = ed.getValue();
-                  if (now.slice(start, start + converted.length) === converted) ed.replaceRange(start, start + converted.length, original);
-                },
-              });
-            }}
-          />
-          <IssuesList list={doc.warnings} open={issuesOpen} onJump={(n) => editor.current?.goToLine(n)} />
-          <footer className="pane-foot">
-            <IssuesBadge list={doc.warnings} open={issuesOpen} onToggle={() => setIssuesOpen(!issuesOpen)} />
-            <span className="status" aria-live="polite">{status}</span>
-            <button type="button" className="credit-link" onClick={() => setDialog('about')} title="About this app and its original creator">
-              Based on Arun K's typesetter
-            </button>
-            {!autoUpdate && (
-              <button
-                type="button"
-                className={'pill' + (text === drawnText ? ' is-current' : '')}
-                title={text === drawnText ? 'The notation matches the text' : 'Redraw the notation from the text (Ctrl+Enter)'}
-                onClick={() => commands.update()}
-              >
-                {text === drawnText ? 'Up to date' : 'Update'}
-              </button>
-            )}
-            <label className="switch" title="Redraw the notation as you type">
-              <input
-                type="checkbox"
-                role="switch"
-                checked={autoUpdate}
-                onChange={(e) => {
-                  setAutoUpdate(e.target.checked);
-                  store.set(KEYS.auto, e.target.checked ? '1' : '0');
-                  if (e.target.checked) update();
+        {/* the editor first, so Tab reaches it before the preview's buttons (it is on the left
+            beside the notation; below it in the stacked layout, where the grid puts it).
+            Always in this order: moving the text box would wipe its undo history */}
+        {(() => {
+          const panes = [
+            <section key="preview" className="preview-pane" data-tour="preview" aria-label="Notation preview">
+              <Preview zoomable doc={doc} followLine={editLine} landscape={doc.page.orientation === 'landscape'} onJumpToLine={(n) => { setView('text'); setTimeout(() => editor.current?.goToLine(n), 0); }} />
+            </section>,
+            <Splitter
+              key="split"
+              orientation={layout === 'side' ? 'vertical' : 'horizontal'}
+              value={layout === 'side' ? splitX : splitY}
+              container={appRef}
+              onChange={(p) => {
+                if (layout === 'side') {
+                  setSplitX(p);
+                  store.set(KEYS.splitX, String(p));
+                } else {
+                  setSplitY(p);
+                  store.set(KEYS.split, String(p));
+                }
+              }}
+            />,
+            <section key="editor" className="editor-pane" data-tour="editor" aria-label="Notation input">
+              <NotationEditor
+                ref={editor}
+                initialValue={initial.text}
+                issues={doc.warnings}
+                onIssue={(w) => toast('Line ' + w.line + ': ' + w.message)}
+                onInput={onInput}
+                onShortcut={(cmd) => commands[cmd]()}
+                onCursorLine={setEditLine}
+                onPasteRefused={() => say('That’s more text than a song needs, so it wasn’t added')}
+                onPasteConverted={({ start, original, converted, scriptName, languageWord }) => {
+                  const ed = editor.current!;
+                  const lang = lettersContext(ed.getValue(), ed.lineInfo()).lang;
+                  const wanted = languageWord.toLowerCase() === 'sanskrit' ? 'devanagari' : languageWord.toLowerCase();
+                  const tip = languageWord && lang !== wanted ? ' Add “Language: ' + languageWord + '” above it to print it in ' + scriptName + '.' : '';
+                  toast('Converted the pasted ' + (scriptName || 'text') + ' into the typing scheme.' + tip, {
+                    label: 'Keep original',
+                    run: () => {
+                      const now = ed.getValue();
+                      if (now.slice(start, start + converted.length) === converted) ed.replaceRange(start, start + converted.length, original);
+                    },
+                  });
                 }}
               />
-              <span className="track" aria-hidden="true" />
-              Live
-            </label>
-          </footer>
-        </section>
+              <IssuesList list={doc.warnings} open={issuesOpen} onJump={(n) => editor.current?.goToLine(n)} />
+              <footer className="pane-foot">
+                <IssuesBadge list={doc.warnings} open={issuesOpen} onToggle={() => setIssuesOpen(!issuesOpen)} />
+                <span className="status" aria-live="polite">{status}</span>
+                <button type="button" className="credit-link" onClick={() => setDialog('about')} title="About this app and its original creator">
+                  Based on Arun K's typesetter
+                </button>
+                {!autoUpdate && (
+                  <button
+                    type="button"
+                    className={'pill' + (text === drawnText ? ' is-current' : '')}
+                    title={text === drawnText ? 'The notation matches the text' : 'Redraw the notation from the text (Ctrl+Enter)'}
+                    onClick={() => commands.update()}
+                  >
+                    {text === drawnText ? 'Up to date' : 'Update'}
+                  </button>
+                )}
+                <label className="switch" title="Redraw the notation as you type">
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    checked={autoUpdate}
+                    onChange={(e) => {
+                      setAutoUpdate(e.target.checked);
+                      store.set(KEYS.auto, e.target.checked ? '1' : '0');
+                      if (e.target.checked) update();
+                    }}
+                  />
+                  <span className="track" aria-hidden="true" />
+                  Live
+                </label>
+              </footer>
+            </section>,
+          ];
+          return [panes[2], panes[1], panes[0]];
+        })()}
       </main>
 
       <input

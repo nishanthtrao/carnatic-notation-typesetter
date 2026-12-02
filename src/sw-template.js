@@ -49,15 +49,18 @@ self.addEventListener('fetch', (event) => {
         })
         .catch(() =>
           caches
-            .match(req, { ignoreSearch: true })
+            .match(req, { ignoreSearch: true, ignoreVary: true })
             .then((hit) => hit || caches.match(url.pathname.endsWith('/manual.html') ? 'docs/manual.html' : 'index.html')),
         ),
     );
     return;
   }
 
+  // ignoreVary: a host that sends "Vary: Origin" would otherwise miss every file kept
+  // on install (kept without an Origin; the app's scripts ask with one), so offline the
+  // page came up blank. Safe here: the built files' names change with their content.
   event.respondWith(
-    caches.match(req).then(
+    caches.match(req, { ignoreVary: true }).then(
       (hit) =>
         hit ||
         fetch(req).then((res) => {
