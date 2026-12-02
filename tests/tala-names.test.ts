@@ -3,8 +3,9 @@ import { parse } from '../src/engine';
 
 const talaText = (lang: string, tala: string) => {
   const doc = parse('Language: ' + lang + '\nTala: ' + tala + ',Show\nS: s r g m p\n');
-  const meta = doc.blocks.find((b) => b.type === 'meta') as { items: { kind: string; text?: string }[] } | undefined;
-  return meta?.items.find((x) => x.kind === 'tala')?.text;
+  const meta = doc.blocks.find((b) => b.type === 'meta') as { items: { kind: string; text?: string; value: string }[] } | undefined;
+  const item = meta?.items.find((x) => x.kind === 'tala');
+  return item?.text ?? item?.value;
 };
 
 test('capu is spelled the way each script writes it', () => {
@@ -23,11 +24,23 @@ test('jati names follow each script', () => {
 });
 
 test('kalai in each script', () => {
-  expect(talaText('Kannada', 'Adi_2_Kalai')).toBe('ಆದಿ (2 ಕಳೆ)');
-  expect(talaText('Telugu', 'Adi_2_Kalai')).toBe('ఆది (2 కళ)');
-  expect(talaText('Tamil', 'Adi_2_Kalai')).toBe('ஆதி (2 களை)');
-  expect(talaText('Malayalam', 'Adi_2_Kalai')).toBe('ആദി (2 കല)');
-  expect(talaText('Devanagari', 'Adi_2_Kalai')).toBe('आदि (2 कला)');
+  expect(talaText('Kannada', 'MisraCapu,2 Kalai')).toBe('ಮಿಶ್ರ ಛಾಪು (2 ಕಳೆ)');
+  expect(talaText('Telugu', 'MisraCapu,2 Kalai')).toBe('మిశ్ర చాపు (2 కళ)');
+  expect(talaText('Tamil', 'MisraCapu,2 Kalai')).toBe('மிஸ்ர சாபு (2 களை)');
+  expect(talaText('Malayalam', 'MisraCapu,2 Kalai')).toBe('മിശ്ര ചാപ്പ് (2 കല)');
+  expect(talaText('Devanagari', 'MisraCapu,2 Kalai')).toBe('मिश्र चापु (2 कला)');
+});
+
+test('Adi and Rupaka in 2 kalai are vilamba, in each script', () => {
+  expect(talaText('English', 'Adi_2_Kalai')).toBe('Adi (Vilamba)');
+  expect(talaText('Kannada', 'Adi_2_Kalai')).toBe('ಆದಿ (ವಿಳಂಬ)');
+  expect(talaText('Telugu', 'Adi_2_Kalai')).toBe('ఆది (విళంబ)');
+  expect(talaText('Tamil', 'Adi_2_Kalai')).toBe('ஆதி (விளம்ப)');
+  expect(talaText('Malayalam', 'Adi_2_Kalai')).toBe('ആദി (വിളംബ)');
+  expect(talaText('Devanagari', 'Adi_2_Kalai')).toBe('आदि (विलम्ब)');
+  expect(talaText('Kannada', 'RupakaCapu,2 Kalai')).toBe('ರೂಪಕ (ವಿಳಂಬ)');
+  expect(talaText('English', 'Adi,2 Kalai,Nadai Tisra')).toBe('Adi (Vilamba, Tisra Gati)');
+  expect(talaText('English', 'Adi,4 Kalai')).not.toMatch(/Vilamba/);
 });
 
 test('nadai written with the tala', () => {
