@@ -103,6 +103,10 @@
   gap: 0.35em 0.7em;
   flex: 0 1 auto;
   min-width: 0;
+  max-width: 100%;
+}
+.cm-meta-v {
+  min-width: 0;
 }
 .cm-meta-left {
   margin-right: auto;
@@ -113,8 +117,12 @@
 .cm-meta-right {
   margin-left: auto;
 }
+/* a piece that is kept together (a name, its melakarta, an ārōhaṇam): it moves to the next
+   line as a whole, and breaks inside only when it is wider than the page */
 .cm-meta-nw {
-  white-space: nowrap;
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 /* ārōhaṇam and avarōhaṇam on the same line as what comes before them */
 .cm-meta-more {

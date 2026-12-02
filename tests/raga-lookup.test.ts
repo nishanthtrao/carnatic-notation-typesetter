@@ -65,3 +65,21 @@ describe('the melakarta in the regional name', () => {
     expect(shown('Tamil', 'nATTai')).toBe('நாட்டை (36 சலனாட்டை ஜன்யம்)');
   });
 });
+
+describe('regional ragas by their English spelling', () => {
+  test('Natakurinji is found, in the song details and in the raga search', async () => {
+    const { findRagas } = await import('../src/lib/ragas');
+    expect(shown('Kannada', 'Natakurinji')).toBe('ನಾಟಕುರಿಂಜಿ (28 ಹರಿಕಾಂಭೋಜಿ ಜನ್ಯ)');
+    expect(shown('Tamil', 'Natakurinji')).toBe('நாட்டைக்குறிஞ்சி (28 ஹரிகாம்போ⁴ஜி ஜன்யம்)');
+    expect(findRagas('Natakurinji')[0]?.name).toBe('Nāttai Kurinji');
+  });
+});
+
+describe('a Tamil nasal at the end of a lyric syllable', () => {
+  const lyrics = (l: string) =>
+    (JSON.stringify(parse('Language: Tamil\nTala: Adi\nS: s r g m p d n s ||\nL: ' + l + ' ||\n')).match(/"text":"[^"]*"/g) ?? []).map((t) => t.slice(8, -1));
+  test('takes the nasal of the next syllable, past pauses and _', () => {
+    expect(lyrics('saM gI taM paM , ca maM a').slice(0, 8)).toEqual(['ஸங்', 'கீ³', 'தம்', 'பஞ்', ',', 'ச', 'மம்', 'அ']);
+    expect(lyrics('saM_gI _ _ _ _ _ _ _')[0]).toBe('ஸங்_கீ³');
+  });
+});

@@ -401,7 +401,15 @@ function toScript(tokens: Token[], scriptName: IndicScript, opts: LangOpts): str
         out += glyph + sc.virama + q;
       }
     } else if (tk.t === 'v') out += sc.vowels[tk.k as VowelKey];
-    else if (tk.t === 'm') out += tk.k === 'M' ? (tamil ? tamilNasal(next) : sc.M) : sc.H;
+    else if (tk.t === 'm') {
+      if (tk.k !== 'M') out += sc.H;
+      else if (!tamil) out += sc.M;
+      else {
+        // the letter that follows, past a _ joining two syllables, or else the next lyric syllable's first
+        const after = next && next.t === 'x' && next.k === '_' ? tokens[i + 2] : next;
+        out += tamilNasal(after ?? (opts.after ? tokenize(opts.after)[0] : undefined));
+      }
+    }
     else out += tk.k;
   }
   return out;
