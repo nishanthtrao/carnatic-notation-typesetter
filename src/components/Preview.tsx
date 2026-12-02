@@ -59,7 +59,7 @@ export function Preview({ doc, onJumpToLine, landscape, zoomable, followLine = n
 
   useLayoutEffect(() => {
     const el = sheet.current;
-    if (el) keepPlace(() => (handle.current = render(doc, el, { emptyText: 'Type your notation below, or open an example.' })));
+    if (el) keepPlace(() => (handle.current = render(doc, el, { emptyText: 'Type your notation in the text, or open an example.' })));
   }, [doc]);
 
   // Mark the rows typeset from the S: line being edited, and bring them into

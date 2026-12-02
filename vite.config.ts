@@ -104,6 +104,11 @@ export default defineConfig({
   plugins: [react(), csp(), pdfjsFiles(), serviceWorker()],
   build: {
     outDir: 'dist',
+    // older than Vite's default (Chrome 111, Safari 16.4): the browsers the manual and
+    // public/browser-check.js name. Newer syntax is rewritten for them and the CSS gets
+    // their fallbacks (inset written out, vh before dvh kept, light-dark through variables)
+    target: ['chrome87', 'edge88', 'firefox78', 'safari14', 'ios14'],
+    cssTarget: ['chrome87', 'edge88', 'firefox78', 'safari14', 'ios14'],
     rollupOptions: {
       input: {
         main: resolve(import.meta.dirname, 'index.html'),

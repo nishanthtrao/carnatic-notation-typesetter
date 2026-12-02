@@ -4,9 +4,16 @@
  */
 import { alignmentMap } from '../engine';
 
-const S_LINE = /^(\s*)S\s*:\s*(.*)$/i;
+const S_LINE = /^(\s*)(S)\s*:\s*(.*)$/i;
 const L_LINE = /^\s*L\s*:/i;
 const SMART = /^\s*SmartLyricMode\s*$/i;
+
+/**
+ * How many columns a piece of text takes in the editor: letters and the signs on them
+ * (ಸಾ, गि) take one, so lyrics in Kannada or Devanagari line up as well as typed ones.
+ */
+const MARKS = /[\p{M}\u200c\u200d]/gu;
+const width = (s: string) => Array.from(s.replace(MARKS, '')).length;
 
 /** Aligns the S line at lines[i] with the L lines under it, in place; returns how many L lines it has. */
 function alignGroup(lines: string[], i: number, smart: boolean): number {
@@ -14,16 +21,18 @@ function alignGroup(lines: string[], i: number, smart: boolean): number {
   const lIdx: number[] = [];
   for (let j = i + 1; j < lines.length && L_LINE.test(lines[j]); j++) lIdx.push(j);
   const lVals = lIdx.map((j) => lines[j].replace(/^\s*L\s*:\s*/i, ''));
-  const a = alignmentMap(sm[2], lVals, smart);
-  const widths = a.tokens.map((t, k) => Math.max(t.length, ...a.maps.map((mp) => (mp[k] || '').length)));
+  const a = alignmentMap(sm[3], lVals, smart);
+  const widths = a.tokens.map((t, k) => Math.max(width(t), ...a.maps.map((mp) => width(mp[k] || ''))));
   const labelText = a.label !== null ? '"' + a.label + '" ' : '';
-  const pad = (s: string, w: number) => s + ' '.repeat(Math.max(0, w - s.length));
-  lines[i] = sm[1] + 'S: ' + labelText + a.tokens.map((t, k) => pad(t, widths[k])).join(' ').replace(/\s+$/, '');
+  const pad = (s: string, w: number) => s + ' '.repeat(Math.max(0, w - width(s)));
+  // the S and L keep the case they were typed in
+  lines[i] = (sm[1] + sm[2] + ': ' + labelText + a.tokens.map((t, k) => pad(t, widths[k])).join(' ')).replace(/\s+$/, '');
   lIdx.forEach((j, n) => {
     const mp = a.maps[n];
+    const l = lines[j].match(/^\s*(L)/i)![1];
     let out = ' '.repeat(labelText.length) + a.tokens.map((_t, k) => pad(mp[k] || '', widths[k])).join(' ');
     if (mp.length > a.tokens.length) out += ' ' + mp.slice(a.tokens.length).join(' ');
-    lines[j] = sm[1] + 'L: ' + out.replace(/\s+$/, '');
+    lines[j] = (sm[1] + l + ': ' + out).replace(/\s+$/, '');
   });
   return lIdx.length;
 }
@@ -37,6 +46,12 @@ export function alignText(text: string): string {
     if (S_LINE.test(lines[i])) i += alignGroup(lines, i, smart);
   }
   return lines.join('\n');
+}
+
+/** An L line with no S line right above it (Align line has nothing to line it up with). */
+export function isLoneLyricLine(text: string, line: number): boolean {
+  const lines = text.split('\n');
+  return L_LINE.test(lines[line] ?? '') && alignLineAt(text, line) === null;
 }
 
 /**
