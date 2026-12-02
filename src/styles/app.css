@@ -729,10 +729,13 @@ select optgroup {
 @media print {
   :root { color-scheme: light; } /* print black on white, whatever the screen shows */
   body { display: block; overflow: visible; background: #fff; height: auto; }
-  .titlebar, .splitter, .editor-pane, .toast, dialog { display: none !important; }
+  .top-chrome, .titlebar, .splitter, .editor-pane, .toast, dialog { display: none !important; }
   .workspace { display: block; }
-  .preview-pane { overflow: visible; padding: 0; background: none; display: block !important; }
-  .preview-scroll { overflow: visible; padding: 0; }
+  .preview-pane { overflow: visible; padding: 0 !important; background: none; display: block !important; }
+  /* the glass look's fade under the toolbar (a blur, which prints as a dark band) and the
+     room it leaves for the toolbar are for the screen only */
+  .preview-pane::before, .preview-pane::after { display: none !important; }
+  .preview-scroll { overflow: visible; padding: 0 !important; }
   .zoom-pill { display: none !important; }
   .zoom-box { display: contents !important; }
   .paper.zoomed { transform: none !important; width: auto !important; }

@@ -7,6 +7,8 @@ const P: Record<string, string> = {
   assist: 'M3 17l9.5-9.5 M10.5 7.5l2 2 M15 2.5v4 M13 4.5h4 M17 9.5v2.5 M15.75 10.75h2.5 M8 2.5v2.5 M6.75 3.75h2.5',
   update: 'M16 10a6 6 0 1 1-2-4.5 M16 3v4h-4',
   align: 'M3 5h14 M3 9h10 M3 13h14 M3 17h10',
+  // a text cursor beside one swara line and its lyric line
+  alignLine: 'M3 6v8 M6.5 8h10.5 M6.5 12h8',
   install: 'M10 3v9 M6.5 8.5l3.5 3.5 3.5-3.5 M4 14v3h12v-3',
   letters: 'M2.5 16l4.5-12 4.5 12 M4.2 11.5h5.6 M13.5 8.5h4 M13.5 12h4 M13.5 15.5h4',
   photo: 'M2.5 6h3l1.5-2h6l1.5 2h3v10h-15z M10 13.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',

@@ -27,7 +27,7 @@ import { ShareDialog } from '../dialogs/ShareDialog';
 import { HistoryDialog } from '../dialogs/HistoryDialog';
 import { shrinkHistory, addSnapshot } from '../lib/history';
 import { TAB_ID, holdTabLock, isTabOpen } from '../lib/tab';
-import { alignText } from '../lib/align';
+import { alignLineAt, alignText, changedRange, keepCursor } from '../lib/align';
 import { desk, inFrame, type DesktopFile } from '../lib/desktop';
 import { readShareHash, SharedLinkTooLarge } from '../lib/share';
 import { MAX_NOTATION_BYTES, NotNotation, safeFileName, canPickFiles, downloadText, pickFileToOpen, pickFileToSave, readNotationFile, writeFile, type FileHandle } from '../lib/files';
@@ -350,6 +350,18 @@ function Editor({ initial }: { initial: Initial }) {
 
   const openFileInput = useRef<HTMLInputElement>(null);
 
+  // Align only changes spaces: replace just what changed (one undo step), and keep the
+  // cursor on the swara it was on and the text where it was, instead of jumping to the end
+  const applyAlign = (before: string, after: string) => {
+    const ed = editor.current!;
+    const pos = ed.lineInfo().start + ed.lineInfo().col;
+    const top = ed.scrollTop;
+    const r = changedRange(before, after);
+    ed.replaceRange(r.start, r.end, r.text);
+    ed.select(keepCursor(before, after, pos));
+    ed.scrollTop = top;
+  };
+
   const commands = useMemo(() => {
     const c: Record<string, () => unknown> = {
       new: () => setDialog('new'),
@@ -375,14 +387,21 @@ function Editor({ initial }: { initial: Initial }) {
         update();
         say(changed ? 'Notation updated' : 'Notation is already up to date');
       },
+      alignLine: () => {
+        const ed = editor.current!;
+        const before = ed.getValue();
+        const after = alignLineAt(before, ed.lineInfo().index);
+        if (after === null) return say('Put the cursor on an S or L line to align it');
+        if (after === before) return say('This line is already aligned');
+        applyAlign(before, after);
+        say('Lyrics lined up on this line');
+      },
       align: () => {
         const before = editor.current!.getValue();
         const after = alignText(before);
         if (after === before) return say('Nothing to align');
-        const top = editor.current!.scrollTop;
-        editor.current!.replaceRange(0, before.length, after);
-        editor.current!.scrollTop = top;
-        say('Lyrics lined up under their swaras');
+        applyAlign(before, after);
+        say('Lyrics lined up in the whole song');
       },
       photo: () => {
         setDroppedImages(undefined);
@@ -612,7 +631,7 @@ function Editor({ initial }: { initial: Initial }) {
             <button type="button" role="tab" aria-selected={view === 'text'} onClick={() => setView('text')}>Text</button>
           </div>
           <Toolbar desktop={!!desk} onCommand={(c: Command) => {
-            if (c === 'assist' || c === 'align' || c === 'letters') setView('text'); // phones: show the text being edited
+            if (c === 'assist' || c === 'align' || c === 'alignLine' || c === 'letters') setView('text'); // phones: show the text being edited
             commands[c]?.();
           }} />
           {installPrompt.canInstall && !desk && (

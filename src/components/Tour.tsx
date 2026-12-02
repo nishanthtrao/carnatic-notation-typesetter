@@ -57,9 +57,9 @@ const STOPS: Stop[] = [
     body: 'A chart of similar-sounding letters and how to type them, for sahitya in Kannada, Tamil, Telugu, Malayalam or Devanagari.',
   },
   {
-    targets: ['align'],
-    title: 'Align',
-    body: 'Lines up each syllable of sahitya under its swara in the text, so it is easier to read and correct.',
+    targets: ['alignLine', 'align'],
+    title: 'Align line and Align song',
+    body: 'Line up each syllable of sahitya under its swara in the text, so it is easier to read and correct: Align line does the line you are editing, Align song does every line.',
   },
   {
     targets: ['examples'],
