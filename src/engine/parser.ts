@@ -877,6 +877,8 @@ export function alignmentMap(sValue: string, lValues: string[], smart: boolean) 
     const map: (string | null)[] = new Array(tokens.length).fill(null);
     if (!smart) {
       entryIdx.forEach((ti, k) => (map[ti] = k < lt.length ? lt[k] : null));
+      // more lyrics than swaras: keep the rest at the end rather than lose them
+      if (lt.length > entryIdx.length) map.push(lt.slice(entryIdx.length).join(' '));
     } else {
       let k = 0;
       for (const ti of entryIdx) {

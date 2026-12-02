@@ -14,7 +14,7 @@ export function shortcutHints(title: string, desktop: boolean, mac = IS_MAC, tou
 }
 
 export type Command =
-  | 'new' | 'open' | 'save' | 'saveAs' | 'history' | 'assist' | 'letters' | 'update' | 'align' | 'photo'
+  | 'new' | 'open' | 'save' | 'saveAs' | 'history' | 'assist' | 'letters' | 'update' | 'align' | 'alignLine' | 'photo'
   | 'examples' | 'share' | 'exportPdf' | 'print' | 'tour';
 
 interface Item {
@@ -39,7 +39,8 @@ const GROUPS: Item[][] = [
   [
     { cmd: 'assist', label: 'Assist', title: 'Help with the directive on this line', icon: 'assist' },
     { cmd: 'letters', label: 'Letters', title: 'Similar-sounding letters and how to type them (ര or റ?)', icon: 'letters', secondary: true },
-    { cmd: 'align', label: 'Align', title: 'Line up lyrics under their swaras', icon: 'align', secondary: true },
+    { cmd: 'alignLine', label: 'Align line', title: 'Line up the lyrics under their swaras on the line you are editing', icon: 'alignLine', secondary: true },
+    { cmd: 'align', label: 'Align song', title: 'Line up the lyrics under their swaras in the whole song', icon: 'align', secondary: true },
     { cmd: 'examples', label: 'Examples', title: 'Open an example', icon: 'examples', secondary: true },
   ],
   [{ cmd: 'photo', label: 'Scan', title: 'Read handwritten or printed notation from a photo or PDF', icon: 'scan', prominent: true }],

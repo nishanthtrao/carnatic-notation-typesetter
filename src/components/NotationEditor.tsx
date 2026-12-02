@@ -23,6 +23,8 @@ export interface EditorHandle {
   insertAtCursor(text: string): void;
   lineInfo(): LineInfo;
   goToLine(n: number): void;
+  /** Put the cursor (or a selection) here. */
+  select(start: number, end?: number): void;
   focus(): void;
   scrollTop: number;
 }
@@ -316,6 +318,12 @@ export const NotationEditor = forwardRef<EditorHandle, Props>(function NotationE
       const lh = parseFloat(getComputedStyle(el).lineHeight) || 20;
       el.scrollTop = Math.max(0, (n - 4) * lh);
       sync();
+      markCurrent();
+    },
+    select: (start, end = start) => {
+      const el = ta.current!;
+      el.focus();
+      el.setSelectionRange(start, end);
       markCurrent();
     },
     focus: () => ta.current!.focus(),
