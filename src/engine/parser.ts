@@ -8,7 +8,7 @@
  * Implements the input format of Carnatic Music Notation Typesetter v1.5
  * Beta (see docs/manual.html), plus a few extensions marked as such there.
  */
-import { melaInfo } from './ragaMela';
+import { asBooksWrite, listSpelling, melaInfo } from './ragaMela';
 import { ragaSpellings, regionalNames, splitRagaNames } from './ragaNames';
 import { formatText, parseHeading, SAFE_COLOR, splitAttrs } from './heading';
 import { layoutSegment, type Segment } from './layout';
@@ -73,7 +73,7 @@ const META_KIND: Record<string, MetaKind> = {
 const TALA_WORDS: Record<string, string> = {
   adi: 'Adi', rupaka: 'rUpaka', capu: 'cApu', misra: 'miSra', khanda: 'khaMDa', tisra: 'tiSra', catusra: 'catuSra',
   sankirna: 'saMkIrNa', jati: 'jAti', gati: 'gati', kalai: 'kaLai', dhruva: 'dhruva', matya: 'maThya',
-  jhampa: 'jhaMpa', triputa: 'tripuTa', ata: 'aTa', eka: 'Eka',
+  jhampa: 'jhaMpa', triputa: 'tripuTa', ata: 'aTa', eka: 'Eka', vilamba: 'viLaMba',
 };
 const DEFAULT_META_LAYOUT: MetaLayout = { composer: 'center', raga: 'center', ragaLines: 'lines', tala: 'center' };
 
@@ -266,8 +266,9 @@ function parseUnsafe(input: string): NotationDoc {
   let pendingTala: string | null = null;
   const talaItem = (name: string): MetaItem => {
     const native = META_NATIVE[st.lang.lang];
-    // the song details say Rupaka for RupakaCapu, as books do
-    name = name.replace(/^Rupaka Capu\b/, 'Rupaka');
+    // the song details say Rupaka for RupakaCapu, as books do, and Adi or Rupaka in
+    // 2 kalai is the slow (vilamba) one: Adi (Vilamba), Rupaka (Vilamba, Tisra Gati)
+    name = name.replace(/^Rupaka Capu\b/, 'Rupaka').replace(/^(Adi|Rupaka) \(2 Kalai(?=[,)])/, '$1 (Vilamba');
     const item: MetaItem = { label: native ? native.tala : META_LABELS.tala, kind: 'tala', value: name, lang: st.lang };
     if (st.lang.lang !== 'english') {
       const native = NATIVE_TALA_WORDS[st.lang.lang] || {};
@@ -352,13 +353,16 @@ function parseUnsafe(input: string): NotationDoc {
     }
     // lang: the script of the label and the name, so LanguageFont reaches the song details too
     // the raga's name for this song's language: a name given on the line ("Kannada nATakuriMji"),
-    // else the name this language's tradition uses (nATa for nATTai in Kannada), else as written
+    // else the name this language's tradition uses (nATa for nATTai in Kannada), else as written;
+    // in an Indian script a name written as an English word (Kalyani) takes the raga list's
+    // spelling (kalyANi), so it isn't read letter by letter as the scheme (Kಅಲ್ಯನಿ)
     let shown = val;
     if (META_KIND[key] === 'raga') {
       const { name, names } = splitRagaNames(val);
       const regional = regionalNames(name);
       val = name;
       shown = names[st.lang.lang] ?? regional?.[st.lang.lang] ?? name;
+      if (st.lang.lang !== 'english') shown = listSpelling(shown) ?? shown;
     }
     const item: MetaItem = { label: META_LABELS[key] || key, kind: META_KIND[key], value: val, lang: st.lang };
     if (shown !== val) item.text = shown;
@@ -375,9 +379,9 @@ function parseUnsafe(input: string): NotationDoc {
       const m = ragaSpellings(val).map(melaInfo).find(Boolean) ?? null;
       if (m) {
         const words = MELA_WORDS[st.lang.lang] || MELA_WORDS.english;
-        // a nasal before a consonant is written with the anusvara, as books do (ಹರಿಕಾಂಭೋಜಿ, not ಹರಿಕಾಮ್ಭೋಜಿ)
-        // (and so is a final m: ಧೀರಶಂಕರಾಭರಣಂ)
-        const typed = m.parentTyped.replace(/[nmN](?=(?:k|g|c|j|T|D|t|d|p|b|s|S|h))/g, 'M').replace(/(?<=[aeiouAEIOU])m\b/g, 'M');
+        // the melakarta by its name in this language's tradition too (calanATa in Kannada)
+        const parentTyped = regionalNames(m.parentTyped)?.[st.lang.lang] ?? m.parentTyped;
+        const typed = asBooksWrite(parentTyped); // with the anusvara, as books write it (ಹರಿಕಾಂಭೋಜಿ, not ಹರಿಕಾಮ್ಭೋಜಿ)
         const parent = st.lang.lang === 'english' ? m.parentName : transliterate(typed, st.lang);
         item.note = m.melakarta ? m.mela + ' ' + words.melakarta : m.mela + ' ' + parent + ' ' + words.janya;
       }
@@ -482,10 +486,14 @@ function parseUnsafe(input: string): NotationDoc {
     const idx = sl.lyricCount++;
     const tokens = value.split(/\s+/).filter(Boolean);
     const isPause = (ev: NoteEvent) => ev.kind === 'karvai' || ev.kind === 'dash' || ev.kind === 'empty';
-    const render = (tok: string) => {
+    const isSyllable = (tok: string) => !['_', '.', '-', '?', ','].includes(tok);
+    const render = (at: number) => {
+      const tok = tokens[at];
       if (tok === '_') return '';
-      if (['.', '-', '?', ','].includes(tok)) return tok;
-      return transliterate(tok, st.lang, { lyric: true });
+      if (!isSyllable(tok)) return tok;
+      // the next syllable, past pauses, decides a Tamil nasal at the end of this one
+      const after = tokens.slice(at + 1).find(isSyllable);
+      return transliterate(tok, st.lang, { lyric: true, after });
     };
     if (!st.smartLyric) {
       if (tokens.length !== sl.entries.length) {
@@ -493,17 +501,17 @@ function parseUnsafe(input: string): NotationDoc {
           ' (one lyric is needed for every swara and pause; use _ for an empty one, or add SmartLyricMode)');
       }
       sl.entries.forEach((ev, i) => {
-        if (i < tokens.length) ev.lyrics[idx] = { text: render(tokens[i]), lang: st.lang.lang };
+        if (i < tokens.length) ev.lyrics[idx] = { text: render(i), lang: st.lang.lang };
       });
       return;
     }
     let k = 0;
     for (const ev of sl.entries) {
       if (isPause(ev)) {
-        if (k < tokens.length && LYRIC_PAUSE_OK[tokens[k]]) ev.lyrics[idx] = { text: render(tokens[k++]), lang: st.lang.lang };
+        if (k < tokens.length && LYRIC_PAUSE_OK[tokens[k]]) ev.lyrics[idx] = { text: render(k++), lang: st.lang.lang };
         continue;
       }
-      if (k < tokens.length) ev.lyrics[idx] = { text: render(tokens[k++]), lang: st.lang.lang };
+      if (k < tokens.length) ev.lyrics[idx] = { text: render(k++), lang: st.lang.lang };
       else ev.lyrics[idx] = { text: '?', lang: 'english', missing: true };
     }
     if (k < tokens.length) warn(no, 'Lyric line has ' + (tokens.length - k) + ' more entries than its swara line can take');
@@ -870,6 +878,8 @@ export function alignmentMap(sValue: string, lValues: string[], smart: boolean) 
     const map: (string | null)[] = new Array(tokens.length).fill(null);
     if (!smart) {
       entryIdx.forEach((ti, k) => (map[ti] = k < lt.length ? lt[k] : null));
+      // more lyrics than swaras: keep the rest at the end rather than lose them
+      if (lt.length > entryIdx.length) map.push(lt.slice(entryIdx.length).join(' '));
     } else {
       let k = 0;
       for (const ti of entryIdx) {

@@ -84,7 +84,7 @@ describe('song details on the page', () => {
     expect(rows('SongInfo: Raga Center OneLine')).toBe(3);
   });
   test('Size sets the text size on the scale of Heading sizes', () => {
-    expect(html('SongInfo: Composer Left, Raga Left Lines, Tala Left, Size 10').getAttribute('style')).toBe('font-size:min(11.5pt,4.2cqi)');
+    expect(html('SongInfo: Composer Left, Raga Left Lines, Tala Left, Size 10').getAttribute('style')).toBe('font-size:min(11.5pt,calc(4.2 * var(--cq)))');
     expect(html('SongInfo: Composer Left').getAttribute('style')).toBeNull();
   });
 });

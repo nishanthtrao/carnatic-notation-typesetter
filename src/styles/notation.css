@@ -34,6 +34,9 @@
     'Tamil Sangam MN', 'Kannada Sangam MN', 'Malayalam Sangam MN', 'Telugu Sangam MN', sans-serif;
   --cm-fallback: var(--cm-latin), var(--cm-indic);
   container-type: inline-size;
+  /* 1% of the sheet's width, which sizes rows and headings to fit. Safari 15, Chrome 104
+     and older have no container units: lib/cqFallback sets it in pixels there instead */
+  --cq: 1cqi;
   color: var(--cm-ink);
   font-family: var(--cm-latin), var(--cm-indic);
   line-height: 1.3;
@@ -48,9 +51,16 @@
 
 /* ---- Headings ---------------------------------------------------------- */
 .cm-heading {
-  font-size: min(12pt, 4.2cqi);
+  font-size: min(12pt, calc(4.2 * var(--cq)));
   margin: 0.25em 0;
   line-height: 1.35;
+}
+/* a heading stays on the page with the notation under it */
+@media print {
+  .cm-heading {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
 }
 .cm-heading.cm-section {
   margin-top: 0.8em;
@@ -79,6 +89,12 @@
 .cm-space.cm-break {
   height: 1.5em;
 }
+/* the hint on an empty page is for the screen, not for paper */
+@media print {
+  .cm-empty {
+    display: none;
+  }
+}
 .cm-empty {
   color: var(--cm-muted);
   font-style: italic;
@@ -93,7 +109,7 @@
   align-items: flex-start;
   gap: 0.3em 2em;
   margin: 0.2em 0 0.6em;
-  font-size: min(1rem, 3.6cqi);
+  font-size: min(1rem, calc(3.6 * var(--cq)));
 }
 /* each side is a small table: labels in one column, values in the next */
 .cm-meta-col {
@@ -102,6 +118,10 @@
   /* room for octave dots: an upper dot on one line must not look like a lower dot on the line above */
   gap: 0.35em 0.7em;
   flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+.cm-meta-v {
   min-width: 0;
 }
 .cm-meta-left {
@@ -113,8 +133,12 @@
 .cm-meta-right {
   margin-left: auto;
 }
+/* a piece that is kept together (a name, its melakarta, an ārōhaṇam): it moves to the next
+   line as a whole, and breaks inside only when it is wider than the page */
 .cm-meta-nw {
-  white-space: nowrap;
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 /* ārōhaṇam and avarōhaṇam on the same line as what comes before them */
 .cm-meta-more {
@@ -144,7 +168,7 @@
 
 /* ---- Staff -------------------------------------------------------------- */
 .cm-staff {
-  font-size: min(var(--cm-max), calc(var(--cm-k) * 1cqi));
+  font-size: min(var(--cm-max), calc(var(--cm-k) * var(--cq)));
   margin: 0.1em 0 0.3em;
 }
 .cm-row {
@@ -372,6 +396,13 @@
   height: 0;
   border-top: 1px dashed light-dark(#c9c2b4, #4a4a4e);
   margin: 1em 0;
+}
+
+/* without container units, on paper: the sheet is as wide as the page, so 1% of it is 1vw */
+@supports not (width: 1cqi) {
+  @media print {
+    .cm-sheet { --cq: 1vw !important; }
+  }
 }
 
 @media print {

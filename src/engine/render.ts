@@ -422,9 +422,14 @@ function renderStaff(st: StaffBlock, geo: Geometry, stretch: number): string {
   return html + '</div>';
 }
 
+/** A Size in points that also shrinks with narrow pages (--cq: 1% of the sheet's width, notation.css). */
+function sizeStyle(size: number): string {
+  return 'font-size:min(' + num(size * 1.15) + 'pt,calc(' + num(size * 0.42) + ' * var(--cq)))';
+}
+
 function renderHeading(b: HeadingBlock): string {
   const st: string[] = [];
-  if (b.size) st.push('font-size:min(' + num(b.size * 1.15) + 'pt,' + num(b.size * 0.42) + 'cqi)');
+  if (b.size) st.push(sizeStyle(b.size));
   if (b.color) st.push('color:' + forDark(b.color, DARK_INK));
   if (b.bold) st.push('font-weight:700');
   if (b.italic) st.push('font-style:italic');
@@ -473,7 +478,7 @@ function renderMeta(b: MetaBlock): string {
   }
   for (const it of of('tala')) columns[layout.tala].push(row([it]));
   // Size: the same scale as a Heading's size, shrinking with narrow pages like the usual size does
-  const size = layout.size ? ' style="font-size:min(' + num(layout.size * 1.15) + 'pt,' + num(layout.size * 0.42) + 'cqi)"' : '';
+  const size = layout.size ? ' style="' + sizeStyle(layout.size) + '"' : '';
   return '<div class="cm-meta"' + size + '>' + (['left', 'center', 'right'] as MetaAlign[])
     .filter((side) => columns[side].length)
     .map((side) => '<div class="cm-meta-col cm-meta-' + side + '">' + columns[side].join('') + '</div>')

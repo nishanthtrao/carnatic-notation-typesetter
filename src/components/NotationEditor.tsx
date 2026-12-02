@@ -23,6 +23,8 @@ export interface EditorHandle {
   insertAtCursor(text: string): void;
   lineInfo(): LineInfo;
   goToLine(n: number): void;
+  /** Put the cursor (or a selection) here. */
+  select(start: number, end?: number): void;
   focus(): void;
   scrollTop: number;
 }
@@ -318,6 +320,12 @@ export const NotationEditor = forwardRef<EditorHandle, Props>(function NotationE
       sync();
       markCurrent();
     },
+    select: (start, end = start) => {
+      const el = ta.current!;
+      el.focus();
+      el.setSelectionRange(start, end);
+      markCurrent();
+    },
     focus: () => ta.current!.focus(),
     get scrollTop() {
       return ta.current!.scrollTop;
@@ -423,6 +431,16 @@ export const NotationEditor = forwardRef<EditorHandle, Props>(function NotationE
         onBlur={(e) => {
           if (e.relatedTarget) hideTip();
           reportLine(false);
+        }}
+        onDrop={(e) => {
+          // dropped text is held to the same limit as pasted text (files go to the window's handler)
+          if (e.dataTransfer.files.length) return;
+          const el0 = e.currentTarget;
+          const dropped = e.dataTransfer.getData('text/plain');
+          if (el0.value.length + dropped.length > MAX_NOTATION_BYTES) {
+            e.preventDefault();
+            onPasteRefused?.();
+          }
         }}
         onPaste={(e) => {
           const original = e.clipboardData.getData('text/plain');

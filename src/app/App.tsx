@@ -27,10 +27,10 @@ import { ShareDialog } from '../dialogs/ShareDialog';
 import { HistoryDialog } from '../dialogs/HistoryDialog';
 import { shrinkHistory, addSnapshot } from '../lib/history';
 import { TAB_ID, holdTabLock, isTabOpen } from '../lib/tab';
-import { alignText } from '../lib/align';
+import { alignLineAt, alignText, changedRange, isLoneLyricLine, keepCursor } from '../lib/align';
 import { desk, inFrame, type DesktopFile } from '../lib/desktop';
 import { readShareHash, SharedLinkTooLarge } from '../lib/share';
-import { NotNotation, safeFileName, canPickFiles, downloadText, pickFileToOpen, pickFileToSave, readNotationFile, writeFile, type FileHandle } from '../lib/files';
+import { MAX_NOTATION_BYTES, NotNotation, safeFileName, canPickFiles, downloadText, pickFileToOpen, pickFileToSave, readNotationFile, writeFile, type FileHandle } from '../lib/files';
 import { KEYS, store } from '../lib/storage';
 import { IS_DEV } from '../lib/channel';
 import APP_ICON from '../assets/app-icon.png';
@@ -113,6 +113,13 @@ function Editor({ initial }: { initial: Initial }) {
   // Run an editor action once the current dialog has closed (a closing <dialog>
   // moves focus, so the editor must be focused after that, not before).
   const afterClose = useRef<(() => void) | null>(null);
+  // An edit made while a window is open can't go into the browser's undo history (the
+  // editor can't take focus behind it), so Assist and Scan wait for theirs to close.
+  const whenNoDialog = (fn: () => void) => {
+    let frames = 0;
+    const go = () => (document.querySelector('dialog[open]') && frames++ < 90 ? requestAnimationFrame(go) : fn());
+    requestAnimationFrame(go);
+  };
   const appRef = useRef<HTMLElement>(null);
 
   const [text, setText] = useState(initial.text);
@@ -182,6 +189,7 @@ function Editor({ initial }: { initial: Initial }) {
   const file = useRef(initial.file);
   const textRef = useRef(initial.text);
   const [recover, setRecover] = useState(initial.recover ?? null);
+  const recoverTooBig = !!recover && recover.text.length > MAX_NOTATION_BYTES;
   // web: the file Save writes to (Chrome/Edge file pickers)
   const webHandle = useRef<FileHandle | null>(null);
 
@@ -349,6 +357,18 @@ function Editor({ initial }: { initial: Initial }) {
 
   const openFileInput = useRef<HTMLInputElement>(null);
 
+  // Align only changes spaces: replace just what changed (one undo step), and keep the
+  // cursor on the swara it was on and the text where it was, instead of jumping to the end
+  const applyAlign = (before: string, after: string) => {
+    const ed = editor.current!;
+    const pos = ed.lineInfo().start + ed.lineInfo().col;
+    const top = ed.scrollTop;
+    const r = changedRange(before, after);
+    ed.replaceRange(r.start, r.end, r.text);
+    ed.select(keepCursor(before, after, pos));
+    ed.scrollTop = top;
+  };
+
   const commands = useMemo(() => {
     const c: Record<string, () => unknown> = {
       new: () => setDialog('new'),
@@ -374,14 +394,22 @@ function Editor({ initial }: { initial: Initial }) {
         update();
         say(changed ? 'Notation updated' : 'Notation is already up to date');
       },
+      alignLine: () => {
+        const ed = editor.current!;
+        const before = ed.getValue();
+        const after = alignLineAt(before, ed.lineInfo().index);
+        if (after === null)
+          return say(isLoneLyricLine(before, ed.lineInfo().index) ? 'This L line has no S line right above it to line up with' : 'Put the cursor on an S or L line to align it');
+        if (after === before) return say('This line is already aligned');
+        applyAlign(before, after);
+        say('Lyrics lined up on this line');
+      },
       align: () => {
         const before = editor.current!.getValue();
         const after = alignText(before);
         if (after === before) return say('Nothing to align');
-        const top = editor.current!.scrollTop;
-        editor.current!.replaceRange(0, before.length, after);
-        editor.current!.scrollTop = top;
-        say('Lyrics lined up under their swaras');
+        applyAlign(before, after);
+        say('Lyrics lined up in the whole song');
       },
       photo: () => {
         setDroppedImages(undefined);
@@ -534,17 +562,22 @@ function Editor({ initial }: { initial: Initial }) {
     if (mode === 'replace') {
       if (!(await confirmReplace())) return;
       addSnapshot(textRef.current, { reason: 'Before replacing', skip: newSongTemplate });
-      editor.current!.replaceRange(0, editor.current!.getValue().length, t);
-      file.current = null;
-      notifyState();
-      say('Notation replaced with the photo reading');
+      whenNoDialog(() => {
+        editor.current!.replaceRange(0, editor.current!.getValue().length, t);
+        file.current = null;
+        notifyState();
+        update();
+        say('Notation replaced with the photo reading');
+      });
     } else {
       const li = editor.current!.lineInfo();
       const at = li.text.trim() ? li.end : li.start;
-      editor.current!.replaceRange(at, at, (li.text.trim() ? '\n' : '') + t.replace(/\n+$/, '') + '\n');
-      say('Inserted the photo reading');
+      whenNoDialog(() => {
+        editor.current!.replaceRange(at, at, (li.text.trim() ? '\n' : '') + t.replace(/\n+$/, '') + '\n');
+        update();
+        say('Inserted the photo reading');
+      });
     }
-    update();
   };
 
   // ---- Assist ------------------------------------------------------------------------
@@ -572,10 +605,12 @@ function Editor({ initial }: { initial: Initial }) {
   const applyAssist = (t: string, insert: boolean) => {
     const range = assist && assist.kind === 'form' ? assist.range : undefined;
     setAssist(null);
-    const li = editor.current!.lineInfo();
-    if (range) editor.current!.replaceRange(range[0], range[1], t);
-    else if (insert) editor.current!.replaceRange(li.end, li.end, '\n' + t);
-    else editor.current!.replaceRange(li.start, li.end, t);
+    const ed = editor.current!;
+    const li = ed.lineInfo();
+    const [start, end, text] = range ? [range[0], range[1], t] : insert ? [li.end, li.end, '\n' + t] : [li.start, li.end, t];
+    // OK without changing anything leaves the line exactly as it was typed
+    if (ed.getValue().slice(start, end) === text) return;
+    whenNoDialog(() => ed.replaceRange(start, end, text));
   };
   const chooseForm = (name: FormName) => {
     const li = editor.current!.lineInfo();
@@ -611,7 +646,7 @@ function Editor({ initial }: { initial: Initial }) {
             <button type="button" role="tab" aria-selected={view === 'text'} onClick={() => setView('text')}>Text</button>
           </div>
           <Toolbar desktop={!!desk} onCommand={(c: Command) => {
-            if (c === 'assist' || c === 'align' || c === 'letters') setView('text'); // phones: show the text being edited
+            if (c === 'assist' || c === 'align' || c === 'alignLine' || c === 'letters') setView('text'); // phones: show the text being edited
             commands[c]?.();
           }} />
           {installPrompt.canInstall && !desk && (
@@ -639,13 +674,20 @@ function Editor({ initial }: { initial: Initial }) {
         {recover && (
           <div className="recover-bar" role="status">
             <span>
-              You have unsaved work from your last visit: <b>{recover.name}</b>
+              {recoverTooBig ? 'Unsaved work from your last visit is too long to open here: ' : 'You have unsaved work from your last visit: '}
+              <b>{recover.name}</b>
             </span>
             <button
               type="button"
               className="primary"
               onClick={() => {
                 const r = recover;
+                if (recoverTooBig) {
+                  // it would take minutes to draw: keep it as a file instead
+                  downloadText(safeFileName(r.name, 'Unsaved notation') + '.txt', r.text);
+                  say('Downloaded your unsaved work as a file');
+                  return;
+                }
                 setRecover(null);
                 store.remove(KEYS.recover);
                 setAll(r.text, 'Restored your unsaved work', r.file);
@@ -653,7 +695,7 @@ function Editor({ initial }: { initial: Initial }) {
                 notifyState();
               }}
             >
-              Restore
+              {recoverTooBig ? 'Download' : 'Restore'}
             </button>
             <button
               type="button"
@@ -673,82 +715,89 @@ function Editor({ initial }: { initial: Initial }) {
         ref={appRef}
         style={{ ['--split-x' as string]: splitX + '%', ['--split-y' as string]: splitY + '%' }}
       >
-        <section className="preview-pane" data-tour="preview" aria-label="Notation preview">
-          <Preview zoomable doc={doc} followLine={editLine} landscape={doc.page.orientation === 'landscape'} onJumpToLine={(n) => { setView('text'); setTimeout(() => editor.current?.goToLine(n), 0); }} />
-        </section>
-
-        <Splitter
-          orientation={layout === 'side' ? 'vertical' : 'horizontal'}
-          value={layout === 'side' ? splitX : splitY}
-          container={appRef}
-          onChange={(p) => {
-            if (layout === 'side') {
-              setSplitX(p);
-              store.set(KEYS.splitX, String(p));
-            } else {
-              setSplitY(p);
-              store.set(KEYS.split, String(p));
-            }
-          }}
-        />
-
-        <section className="editor-pane" data-tour="editor" aria-label="Notation input">
-          <NotationEditor
-            ref={editor}
-            initialValue={initial.text}
-            issues={doc.warnings}
-            onIssue={(w) => toast('Line ' + w.line + ': ' + w.message)}
-            onInput={onInput}
-            onShortcut={(cmd) => commands[cmd]()}
-            onCursorLine={setEditLine}
-            onPasteRefused={() => say('That’s more text than a song needs, so it wasn’t pasted')}
-            onPasteConverted={({ start, original, converted, scriptName, languageWord }) => {
-              const ed = editor.current!;
-              const lang = lettersContext(ed.getValue(), ed.lineInfo()).lang;
-              const wanted = languageWord.toLowerCase() === 'sanskrit' ? 'devanagari' : languageWord.toLowerCase();
-              const tip = languageWord && lang !== wanted ? ' Add “Language: ' + languageWord + '” above it to print it in ' + scriptName + '.' : '';
-              toast('Converted the pasted ' + (scriptName || 'text') + ' into the typing scheme.' + tip, {
-                label: 'Keep original',
-                run: () => {
-                  const now = ed.getValue();
-                  if (now.slice(start, start + converted.length) === converted) ed.replaceRange(start, start + converted.length, original);
-                },
-              });
-            }}
-          />
-          <IssuesList list={doc.warnings} open={issuesOpen} onJump={(n) => editor.current?.goToLine(n)} />
-          <footer className="pane-foot">
-            <IssuesBadge list={doc.warnings} open={issuesOpen} onToggle={() => setIssuesOpen(!issuesOpen)} />
-            <span className="status" aria-live="polite">{status}</span>
-            <button type="button" className="credit-link" onClick={() => setDialog('about')} title="About this app and its original creator">
-              Based on Arun K's typesetter
-            </button>
-            {!autoUpdate && (
-              <button
-                type="button"
-                className={'pill' + (text === drawnText ? ' is-current' : '')}
-                title={text === drawnText ? 'The notation matches the text' : 'Redraw the notation from the text (Ctrl+Enter)'}
-                onClick={() => commands.update()}
-              >
-                {text === drawnText ? 'Up to date' : 'Update'}
-              </button>
-            )}
-            <label className="switch" title="Redraw the notation as you type">
-              <input
-                type="checkbox"
-                role="switch"
-                checked={autoUpdate}
-                onChange={(e) => {
-                  setAutoUpdate(e.target.checked);
-                  store.set(KEYS.auto, e.target.checked ? '1' : '0');
-                  if (e.target.checked) update();
+        {/* the editor first, so Tab reaches it before the preview's buttons (it is on the left
+            beside the notation; below it in the stacked layout, where the grid puts it).
+            Always in this order: moving the text box would wipe its undo history */}
+        {(() => {
+          const panes = [
+            <section key="preview" className="preview-pane" data-tour="preview" aria-label="Notation preview">
+              <Preview zoomable doc={doc} followLine={editLine} landscape={doc.page.orientation === 'landscape'} onJumpToLine={(n) => { setView('text'); setTimeout(() => editor.current?.goToLine(n), 0); }} />
+            </section>,
+            <Splitter
+              key="split"
+              orientation={layout === 'side' ? 'vertical' : 'horizontal'}
+              value={layout === 'side' ? splitX : splitY}
+              container={appRef}
+              onChange={(p) => {
+                if (layout === 'side') {
+                  setSplitX(p);
+                  store.set(KEYS.splitX, String(p));
+                } else {
+                  setSplitY(p);
+                  store.set(KEYS.split, String(p));
+                }
+              }}
+            />,
+            <section key="editor" className="editor-pane" data-tour="editor" aria-label="Notation input">
+              <NotationEditor
+                ref={editor}
+                initialValue={initial.text}
+                issues={doc.warnings}
+                onIssue={(w) => toast('Line ' + w.line + ': ' + w.message)}
+                onInput={onInput}
+                onShortcut={(cmd) => commands[cmd]()}
+                onCursorLine={setEditLine}
+                onPasteRefused={() => say('That’s more text than a song needs, so it wasn’t added')}
+                onPasteConverted={({ start, original, converted, scriptName, languageWord }) => {
+                  const ed = editor.current!;
+                  const lang = lettersContext(ed.getValue(), ed.lineInfo()).lang;
+                  const wanted = languageWord.toLowerCase() === 'sanskrit' ? 'devanagari' : languageWord.toLowerCase();
+                  const tip = languageWord && lang !== wanted ? ' Add “Language: ' + languageWord + '” above it to print it in ' + scriptName + '.' : '';
+                  toast('Converted the pasted ' + (scriptName || 'text') + ' into the typing scheme.' + tip, {
+                    label: 'Keep original',
+                    run: () => {
+                      const now = ed.getValue();
+                      if (now.slice(start, start + converted.length) === converted) ed.replaceRange(start, start + converted.length, original);
+                    },
+                  });
                 }}
               />
-              <span className="track" aria-hidden="true" />
-              Live
-            </label>
-          </footer>
-        </section>
+              <IssuesList list={doc.warnings} open={issuesOpen} onJump={(n) => editor.current?.goToLine(n)} />
+              <footer className="pane-foot">
+                <IssuesBadge list={doc.warnings} open={issuesOpen} onToggle={() => setIssuesOpen(!issuesOpen)} />
+                <span className="status" aria-live="polite">{status}</span>
+                <button type="button" className="credit-link" onClick={() => setDialog('about')} title="About this app and its original creator">
+                  Based on Arun K's typesetter
+                </button>
+                {!autoUpdate && (
+                  <button
+                    type="button"
+                    className={'pill' + (text === drawnText ? ' is-current' : '')}
+                    title={text === drawnText ? 'The notation matches the text' : 'Redraw the notation from the text (Ctrl+Enter)'}
+                    onClick={() => commands.update()}
+                  >
+                    {text === drawnText ? 'Up to date' : 'Update'}
+                  </button>
+                )}
+                <label className="switch" title="Redraw the notation as you type">
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    checked={autoUpdate}
+                    onChange={(e) => {
+                      setAutoUpdate(e.target.checked);
+                      store.set(KEYS.auto, e.target.checked ? '1' : '0');
+                      if (e.target.checked) update();
+                    }}
+                  />
+                  <span className="track" aria-hidden="true" />
+                  Live
+                </label>
+              </footer>
+            </section>,
+          ];
+          return [panes[2], panes[1], panes[0]];
+        })()}
       </main>
 
       <input
@@ -808,6 +857,13 @@ function Editor({ initial }: { initial: Initial }) {
         onClose={() => setDialog(null)}
         current={text}
         onRestore={(snap) => {
+          if (snap.text.length > MAX_NOTATION_BYTES) {
+            // it would take minutes to draw: keep it as a file instead
+            setDialog(null);
+            downloadText(safeFileName(titleOf(snap.text), 'Earlier version') + '.txt', snap.text);
+            say('Downloaded that version as a file');
+            return;
+          }
           addSnapshot(textRef.current, { reason: 'Before restoring', skip: newSongTemplate });
           afterClose.current = () => {
             const ed = editor.current!;

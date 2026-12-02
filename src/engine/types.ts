@@ -14,6 +14,8 @@ export interface LangOpts {
   lyric?: boolean;
   /** Malayalam: use chillu letters at word ends (default true) */
   chillu?: boolean;
+  /** the lyric syllable that follows, for a Tamil nasal at the end of this one (saM gI → ஸங் கீ) */
+  after?: string;
 }
 
 export interface LangSpec {

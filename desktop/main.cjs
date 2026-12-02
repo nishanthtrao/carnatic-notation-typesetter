@@ -101,6 +101,8 @@ function readNotation(p) {
 function safeFileName(title, fallback) {
   let name = String(title || '')
     .replace(/[\\/:*?"<>|\u0000-\u001f\u007f\u200e\u200f\u202a-\u202e\u2066-\u2069]+/g, '')
+    // half of a character pair on its own (it can't be written in a file name)
+    .replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]|[\uD800-\uDFFF]/g, (c) => (c.length === 2 ? c : ''))
     .replace(/\s+/g, ' ')
     .replace(/^[\s.]+|[\s.]+$/g, '');
   // at most 100 characters and 200 bytes (Indian scripts take 3 bytes a letter), so a name
@@ -111,7 +113,8 @@ function safeFileName(title, fallback) {
     short += ch;
   }
   name = short.replace(/[\s.]+$/, '');
-  if (/^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i.test(name)) name = name + ' (notation)';
+  // names Windows keeps for devices, also before a dot (CON.txt): CON (notation).txt
+  name = name.replace(/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?=\s*(\.|$))/i, '$1 (notation)');
   return name || fallback;
 }
 
@@ -520,9 +523,10 @@ function buildMenu() {
       submenu: [
         { label: 'Update', accelerator: 'CmdOrCtrl+Enter', click: () => send('update') },
         { label: 'Assist…', accelerator: 'CmdOrCtrl+I', click: () => send('assist') },
-        { label: 'Align Lyrics', accelerator: 'CmdOrCtrl+L', click: () => send('align') },
+        { label: 'Align Line', accelerator: 'CmdOrCtrl+L', click: () => send('alignLine') },
+        { label: 'Align Song', accelerator: 'CmdOrCtrl+Shift+L', click: () => send('align') },
         { label: 'Letters…', click: () => send('letters') },
-        { label: 'Read from Photo…', accelerator: 'CmdOrCtrl+Shift+I', click: () => send('photo') },
+        { label: 'Scan…', accelerator: 'CmdOrCtrl+Shift+I', click: () => send('photo') },
         { type: 'separator' },
         {
           label: 'Examples',

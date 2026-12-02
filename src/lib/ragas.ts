@@ -5,6 +5,7 @@
  * SPDX-License-Identifier: GPL-2.0-only
  */
 import { POPULAR, RAGAS, type RagaRow } from './ragaData';
+import { ragaSpellings } from '../engine/ragaNames';
 
 export interface Raga {
   name: string;
@@ -24,14 +25,18 @@ export function ragaKey(s: string): string {
   let k = s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z]/g, '');
   for (const [a, b] of [['ee', 'i'], ['oo', 'u'], ['ow', 'au'], ['ou', 'au'], ['w', 'v'], ['sh', 's'], ['zh', 'l'], ['ksh', 'ks']] as const) k = k.split(a).join(b);
   k = k.replace(/([kgcjtdpb])h/g, '$1').replace(/y/g, '');
+  // an anusvara (M) is written n in English before these letters: nATakuriMji, Natakurinji
+  k = k.replace(/m(?=[kgcjtds])/g, 'n');
   return k.replace(/(.)\1+/g, '$1');
 }
 
-let all: (Raga & { key: string; words: string[] })[] | null = null;
+let all: (Raga & { key: string; words: string[]; also: string[] })[] | null = null;
 const index = () =>
   (all ??= RAGAS.map((r) => {
     const raga = toRaga(r);
-    return { ...raga, key: ragaKey(raga.name), words: raga.name.split(/\s+/).map(ragaKey) };
+    // also: the raga's names in other traditions (nATakuriMji for nATTaikkuRiJci), so either finds it
+    const also = ragaSpellings(raga.typed).slice(1).map(ragaKey);
+    return { ...raga, key: ragaKey(raga.name), words: raga.name.split(/\s+/).map(ragaKey), also };
   }));
 
 const popularRank = new Map(POPULAR.map((n, i) => [n, i]));
@@ -54,7 +59,7 @@ export function findRagas(query: string, limit = 50): Raga[] {
   if (!k) return [];
   const scored: [number, (typeof list)[number]][] = [];
   for (const r of list) {
-    const score = r.key.startsWith(k) ? 0 : r.words.some((w) => w.startsWith(k)) ? 1 : r.key.includes(k) ? 2 : -1;
+    const score = r.key.startsWith(k) || r.also.some((a) => a.startsWith(k)) ? 0 : r.words.some((w) => w.startsWith(k)) ? 1 : r.key.includes(k) || r.also.some((a) => a.includes(k)) ? 2 : -1;
     if (score >= 0) scored.push([score, r]);
   }
   const pop = (r: Raga) => popularRank.get(r.name) ?? (r.melakarta ? 500 : 1000);

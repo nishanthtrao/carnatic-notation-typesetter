@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import type React from 'react';
 import { splitRagaNames } from '../engine/ragaNames';
 
 /** How a language is named on a Raga line. */
@@ -147,9 +148,36 @@ export function AssistDialog({ mode, onClose, onApply, onChooseForm, currentLine
       </Modal>
     );
   }
-  if (mode.name === 'Scale')
-    return <ScaleForm key={mode.value} value={mode.value} line={mode.line ?? mode.value} context={mode.context || ''} onClose={onClose} onApply={(t) => onApply(t, false)} />;
-  return <DirectiveForm key={mode.name + mode.value} name={mode.name} value={mode.value} onClose={onClose} onApply={(t) => onApply(t, false)} />;
+  return (
+    <Untouched key={mode.name + mode.value} existing={!!mode.value.trim()} onClose={onClose}>
+      {(apply) =>
+        mode.name === 'Scale' ? (
+          <ScaleForm value={mode.value} line={mode.line ?? mode.value} context={mode.context || ''} onClose={onClose} onApply={(t) => apply(() => onApply(t, false))} />
+        ) : (
+          <DirectiveForm name={mode.name} value={mode.value} onClose={onClose} onApply={(t) => apply(() => onApply(t, false))} />
+        )
+      }
+    </Untouched>
+  );
+}
+
+/**
+ * OK on a form for a line that is already there, with nothing changed, leaves the line
+ * exactly as it was typed (its spelling, capitals and option order) instead of
+ * rewriting it the form's way. Any typing, choice or button inside the form counts as a change.
+ */
+function Untouched({ existing, onClose, children }: { existing: boolean; onClose: () => void; children: (apply: (run: () => void) => void) => React.ReactNode }) {
+  const touched = useRef(false);
+  const mark = (e: React.SyntheticEvent) => {
+    const t = e.target as HTMLElement;
+    if (e.type === 'click' && (!t.closest('button, [role=option]') || t.closest('menu'))) return;
+    touched.current = true;
+  };
+  return (
+    <div onChangeCapture={mark} onInputCapture={mark} onClickCapture={mark} style={{ display: 'contents' }}>
+      {children((run) => (existing && !touched.current ? onClose() : run()))}
+    </div>
+  );
 }
 
 function DirectiveForm({ name, value, onClose, onApply }: { name: FormName; value: string; onClose: () => void; onApply: (text: string) => void }) {
@@ -657,9 +685,11 @@ function TalaForm({ value, onClose, onApply, footer }: FormProps) {
     return 'error' in t ? 0 : t.beats;
   };
   // what the chosen tab writes
+  // a jati written out (Khanda_Ata) stays written out, even when it is the tala's usual one
+  const wroteJati = /^(tisra|catusra|khanda|misra|sankirna)[_ ]/i.test(parts[0]);
   const chosen =
     selTab === 'suladi'
-      ? jati === usual
+      ? jati === usual && !wroteJati
         ? suladi
         : capJati(jati) + '_' + suladi
       : selTab === 'more' && spec === 'custom'
