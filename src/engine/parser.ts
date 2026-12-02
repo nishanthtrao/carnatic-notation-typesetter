@@ -73,7 +73,7 @@ const META_KIND: Record<string, MetaKind> = {
 const TALA_WORDS: Record<string, string> = {
   adi: 'Adi', rupaka: 'rUpaka', capu: 'cApu', misra: 'miSra', khanda: 'khaMDa', tisra: 'tiSra', catusra: 'catuSra',
   sankirna: 'saMkIrNa', jati: 'jAti', gati: 'gati', kalai: 'kaLai', dhruva: 'dhruva', matya: 'maThya',
-  jhampa: 'jhaMpa', triputa: 'tripuTa', ata: 'aTa', eka: 'Eka',
+  jhampa: 'jhaMpa', triputa: 'tripuTa', ata: 'aTa', eka: 'Eka', vilamba: 'viLaMba',
 };
 const DEFAULT_META_LAYOUT: MetaLayout = { composer: 'center', raga: 'center', ragaLines: 'lines', tala: 'center' };
 
@@ -266,8 +266,9 @@ function parseUnsafe(input: string): NotationDoc {
   let pendingTala: string | null = null;
   const talaItem = (name: string): MetaItem => {
     const native = META_NATIVE[st.lang.lang];
-    // the song details say Rupaka for RupakaCapu, as books do
-    name = name.replace(/^Rupaka Capu\b/, 'Rupaka');
+    // the song details say Rupaka for RupakaCapu, as books do, and Adi or Rupaka in
+    // 2 kalai is the slow (vilamba) one: Adi (Vilamba), Rupaka (Vilamba, Tisra Gati)
+    name = name.replace(/^Rupaka Capu\b/, 'Rupaka').replace(/^(Adi|Rupaka) \(2 Kalai(?=[,)])/, '$1 (Vilamba');
     const item: MetaItem = { label: native ? native.tala : META_LABELS.tala, kind: 'tala', value: name, lang: st.lang };
     if (st.lang.lang !== 'english') {
       const native = NATIVE_TALA_WORDS[st.lang.lang] || {};

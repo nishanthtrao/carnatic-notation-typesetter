@@ -11,7 +11,7 @@ const shown = (src: string, kind: 'raga' | 'tala' = 'raga') => {
 describe('the tala in the song details', () => {
   test('RupakaCapu is shown as Rupaka, in every script', () => {
     expect(shown('Tala: RupakaCapu,Show\n', 'tala')).toBe('Rupaka');
-    expect(shown('Tala: RupakaCapu,2 Kalai,Show\n', 'tala')).toBe('Rupaka (2 Kalai)');
+    expect(shown('Tala: RupakaCapu,2 Kalai,Show\n', 'tala')).toBe('Rupaka (Vilamba)');
     expect(shown('Language: Kannada\nTala: RupakaCapu,Show\n', 'tala')).toBe('ರೂಪಕ');
     expect(shown('Tala: MisraCapu,Show\n', 'tala')).toBe('Misra Capu');
   });
