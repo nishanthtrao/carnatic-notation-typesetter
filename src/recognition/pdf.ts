@@ -5,6 +5,8 @@
  * SPDX-License-Identifier: GPL-2.0-only
  */
 import { MAX_EDGE } from './image';
+// what PDF.js needs that older browsers lack: part of the app, so it's there offline too
+import './pdf-polyfills';
 
 export const isPdf = (f: File) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
 
@@ -20,9 +22,13 @@ export async function pdfPages(file: File, max: number): Promise<PdfPages> {
   // the legacy build: the same reader made to work in older browsers too (the
   // modern one needs Chrome 119 / Safari 17.4 and fails with a developer message)
   // (plus pdf-polyfills, here and in its worker, for what the legacy build leaves out)
-  await import('./pdf-polyfills');
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs').catch(() => {
-    throw new Error('The PDF reader could not be loaded. Check the connection and try again, or add the pages as photos.');
+    // the reader (about 2.5 MB) is fetched the first time a PDF is added, not kept for offline use
+    throw new Error(
+      navigator.onLine === false
+        ? 'Reading a PDF needs an internet connection. Connect and try again, or add the pages as photos.'
+        : 'The PDF reader could not be loaded. Check the connection and try again, or add the pages as photos.',
+    );
   });
   if (!pdfjs.GlobalWorkerOptions.workerPort) {
     try {

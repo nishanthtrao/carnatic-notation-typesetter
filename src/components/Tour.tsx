@@ -211,9 +211,22 @@ export function Tour({ open, onClose, onView }: { open: boolean; onClose: () => 
       e.stopPropagation();
     };
     window.addEventListener('keydown', key, true);
-    card.current?.querySelector<HTMLElement>('.primary')?.focus();
     return () => window.removeEventListener('keydown', key, true);
   }, [open, i, go, onClose]);
+  // focus the card's main button once the card is placed (until then it is hidden and
+  // can't take focus), so keyboard and screen-reader users land in the tour
+  const placed = pos !== null;
+  // back to where focus was (the Tour button) when the tour closes
+  useEffect(() => {
+    if (!open) return;
+    const opener = document.activeElement as HTMLElement | null;
+    return () => {
+      if (opener && opener.isConnected && (!document.activeElement || document.activeElement === document.body || document.activeElement.closest('.tour'))) opener.focus({ preventScroll: true });
+    };
+  }, [open]);
+  useEffect(() => {
+    if (open && placed) card.current?.querySelector<HTMLElement>('.primary')?.focus({ preventScroll: true });
+  }, [open, i, placed]);
 
   // number only the stops this screen has (the Notation/Text switch is phone-only)
   const shown = useMemo(() => STOPS.map((_, n) => n).filter((n) => n > 0 && (STOPS[n].view || locate(STOPS[n]))), [open]); // eslint-disable-line react-hooks/exhaustive-deps
