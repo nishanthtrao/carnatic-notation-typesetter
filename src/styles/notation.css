@@ -339,9 +339,10 @@
   text-align: center;
   font-family: var(--cm-latin);
 }
-/* ||: the second stroke close to the first, as in printed notation (about a stroke's width apart) */
+/* ||: the second stroke close to the first, as in printed notation (the strokes' centres
+   about a quarter of the font size apart; a | is about 0.56em wide in the Latin font) */
 .cm-dbar2 {
-  margin-left: -0.2em;
+  margin-left: -0.29em;
 }
 .cm-speed {
   height: 0;
