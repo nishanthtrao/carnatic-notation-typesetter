@@ -1445,3 +1445,12 @@ select optgroup {
   /* dialogs and menus get an edge, so they don't run into the page behind them */
   .dlg, .menu { border: 1px solid CanvasText; }
 }
+
+/* ---- Feedback ---------------------------------------------------------------- */
+.feedback-intro { margin: 0 0 12px; color: var(--label-2); font-size: 13px; }
+.feedback-kind { display: flex; margin-bottom: 14px; }
+.feedback-kind button { flex: 1; }
+.feedback-form textarea { min-height: 7.5em; }
+.feedback-sent p { margin: 0 0 8px; }
+.link-button { background: none; border: 0; padding: 0; font: inherit; color: var(--accent); cursor: pointer; text-align: left; }
+.link-button:hover { text-decoration: underline; }

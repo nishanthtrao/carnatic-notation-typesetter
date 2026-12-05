@@ -4,10 +4,9 @@
  */
 import { Modal } from '../components/Modal';
 import APP_ICON from '../assets/app-icon.png';
+import { VERSION } from '../lib/version';
 
-const VERSION = '3.0';
-
-export function AboutDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function AboutDialog({ open, onClose, onFeedback }: { open: boolean; onClose: () => void; onFeedback: () => void }) {
   return (
     <Modal
       title="About"
@@ -47,6 +46,11 @@ export function AboutDialog({ open, onClose }: { open: boolean; onClose: () => v
             affiliated with or endorsed by Arun K. It reads the same input format, so notation written for the original works unchanged.
           </p>
           <ul>
+            <li>
+              <button type="button" className="link-button" onClick={onFeedback}>
+                Send feedback or a suggestion
+              </button>
+            </li>
             <li>
               <a href="https://github.com/nishanthtrao/carnatic-notation-typesetter" target="_blank" rel="noopener noreferrer">Source code on GitHub</a>
               {' · '}
