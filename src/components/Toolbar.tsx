@@ -15,7 +15,7 @@ export function shortcutHints(title: string, desktop: boolean, mac = IS_MAC, tou
 
 export type Command =
   | 'new' | 'open' | 'save' | 'saveAs' | 'history' | 'assist' | 'letters' | 'update' | 'align' | 'alignLine' | 'photo'
-  | 'examples' | 'share' | 'exportPdf' | 'print' | 'tour';
+  | 'examples' | 'share' | 'exportPdf' | 'print' | 'tour' | 'feedback';
 
 interface Item {
   cmd: Command | 'help';
@@ -26,6 +26,8 @@ interface Item {
   prominent?: boolean;
   /** used less often: moves into the More menu when the window is narrow ('phone': only on phones) */
   secondary?: true | 'phone';
+  /** only in the More menu (on wide windows it is elsewhere, like Feedback in the status bar) */
+  menuOnly?: true;
 }
 
 // Grouped like a macOS toolbar: document, editing, reading, output
@@ -50,6 +52,7 @@ const GROUPS: Item[][] = [
     { cmd: 'print', label: 'Print', title: 'Print (⌘P)', icon: 'print', secondary: 'phone' },
     { cmd: 'tour', label: 'Tour', title: 'A quick guided tour: what each button does', icon: 'tour', secondary: true },
     { cmd: 'help', label: 'Help', title: 'Manual and syntax reference', icon: 'help', secondary: true },
+    { cmd: 'feedback', label: 'Feedback', title: 'Send an idea or report a problem', icon: 'feedback', secondary: true, menuOnly: true },
   ],
 ];
 
@@ -80,7 +83,7 @@ export function Toolbar({ onCommand, desktop }: { onCommand: (c: Command) => voi
     <nav className="toolbar" aria-label="Commands" ref={nav}>
       {groups.map((group, gi) => (
         <div key={gi} className={'tb-group' + (group.every((it) => it.secondary) ? ' all-secondary' : '')} role="group">
-          {group.map((it) =>
+          {group.filter((it) => !it.menuOnly).map((it) =>
             it.cmd === 'help' ? (
               <a key={it.cmd} data-tour="help" className="tb-btn tb-secondary" href={HELP_URL} target="_blank" rel="noopener" title={it.title} aria-label={it.label}>
                 <Icon name={it.icon} />
