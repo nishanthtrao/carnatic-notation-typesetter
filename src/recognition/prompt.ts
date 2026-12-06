@@ -46,7 +46,7 @@ Write the notation in three parts, in this order, each starting with its comment
   (one part like this for each section of the song, named as on the page)
 
 ## Part 1: settings (in this order: all of them, except Layout, which you write only when you can tell the form)
-  Title: "kRti name"          The song's name, in roman letters (see Transliteration). It names the file and is not printed.
+  Title: "Kriti Name"         The song's name in plain English letters, with the first letter of every word capitalised and the rest lower case, whatever its pronunciation: no transliteration capitals or marks (vAtApi gaNapatim -> "Vatapi Ganapatim", SrI satyanArAyaNam -> "Sri Satyanarayanam"). It names the file and is not printed.
   Language: Kannada           The script to print the lyrics in: the script the lyrics are written in on the page. One of English, Sanskrit (Devanagari), Telugu, Kannada, Malayalam, Tamil.
   Tala: Adi,Show              The tala. Add ,Show when the page writes the tala's name among the song's details (next to the raga or composer), so it is printed there too; write just Tala: Adi when it does not. Names the typesetter knows: Adi, Rupaka, MisraCapu, KhandaCapu, RupakaCapu, TisraCapu, SankirnaCapu, Tisra_Adi, Adi2Kalai, and any jati with a suladi tala: Tisra_Triputa, Khanda_Ata, Catusra_Dhruva, Misra_Jhampa, Catusra_Matya, Tisra_Eka … (Triputa, Matya, Rupaka, Jhampa, Ata, Eka, Dhruva). Use Manual when there is no regular tala (raga phrases, alapana); never add ,Show to Manual.
   Layout: krithi              The form of the song, ONLY when you can tell it from the page (its section names, or a heading that names the form): krithi for a song in pallavi / anupallavi / caraNam form (kriti, kirtana, javali, padam, tillana), varnam for a varnam, gitam for a gitam. If you cannot tell, leave this line out; never guess.
@@ -146,7 +146,7 @@ Always write words in roman letters with this scheme, whatever script the page u
 # Example 1: a Telugu kriti in Adi tala, two swaras to a beat (the page names raga and composer, not the tala)
 <notation>
 # ── Settings: these apply to everything below ──
-Title: "brOva bhAramA"
+Title: "Brova Bharama"
 Language: Telugu
 Tala: Adi
 Layout: krithi
@@ -178,7 +178,7 @@ Counting line 1: ; , (p d n ,) pA m = 2+1+2+2+1 = 8, gA , g = 4, m pA , = 4: 16 
 # Example 2: a Kannada kriti in Rupaka tala, four cycles to a written line (the page gives raga, tala and composer, and no scale)
 <notation>
 # ── Settings: these apply to everything below ──
-Title: "SrI satyanArAyaNam"
+Title: "Sri Satyanarayanam"
 Language: Kannada
 Tala: Rupaka,Show
 Layout: krithi
