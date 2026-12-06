@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from './Icons';
+import { formReady } from '../lib/feedbackForm';
 
 const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad|iPod/.test(navigator.userAgent);
 const TOUCH_ONLY = typeof matchMedia === 'function' && matchMedia('(hover: none) and (pointer: coarse)').matches;
@@ -15,7 +16,7 @@ export function shortcutHints(title: string, desktop: boolean, mac = IS_MAC, tou
 
 export type Command =
   | 'new' | 'open' | 'save' | 'saveAs' | 'history' | 'assist' | 'letters' | 'update' | 'align' | 'alignLine' | 'photo'
-  | 'examples' | 'share' | 'exportPdf' | 'print' | 'tour';
+  | 'examples' | 'share' | 'exportPdf' | 'print' | 'tour' | 'feedback';
 
 interface Item {
   cmd: Command | 'help';
@@ -26,6 +27,8 @@ interface Item {
   prominent?: boolean;
   /** used less often: moves into the More menu when the window is narrow ('phone': only on phones) */
   secondary?: true | 'phone';
+  /** only in the More menu (on wide windows it is elsewhere, like Feedback in the status bar) */
+  menuOnly?: true;
 }
 
 // Grouped like a macOS toolbar: document, editing, reading, output
@@ -50,13 +53,15 @@ const GROUPS: Item[][] = [
     { cmd: 'print', label: 'Print', title: 'Print (⌘P)', icon: 'print', secondary: 'phone' },
     { cmd: 'tour', label: 'Tour', title: 'A quick guided tour: what each button does', icon: 'tour', secondary: true },
     { cmd: 'help', label: 'Help', title: 'Manual and syntax reference', icon: 'help', secondary: true },
+    { cmd: 'feedback', label: 'Feedback', title: 'Send an idea or report a problem', icon: 'feedback', secondary: true, menuOnly: true },
   ],
 ];
 
 const HELP_URL = 'docs/manual.html';
+const shown = (it: Item) => it.cmd !== 'feedback' || formReady();
 
 export function Toolbar({ onCommand, desktop }: { onCommand: (c: Command) => void; desktop: boolean }) {
-  const groups = GROUPS.map((g) => g.filter((it) => !it.only || (it.only === 'desktop') === desktop).map((it) => ({ ...it, title: shortcutHints(it.title, desktop) })));
+  const groups = GROUPS.map((g) => g.filter((it) => shown(it) && (!it.only || (it.only === 'desktop') === desktop)).map((it) => ({ ...it, title: shortcutHints(it.title, desktop) })));
   const secondary = groups.flat().filter((it) => it.secondary);
   // on a very narrow screen the buttons scroll sideways: mark the edges that have more past them
   const nav = useRef<HTMLElement>(null);
@@ -80,7 +85,7 @@ export function Toolbar({ onCommand, desktop }: { onCommand: (c: Command) => voi
     <nav className="toolbar" aria-label="Commands" ref={nav}>
       {groups.map((group, gi) => (
         <div key={gi} className={'tb-group' + (group.every((it) => it.secondary) ? ' all-secondary' : '')} role="group">
-          {group.map((it) =>
+          {group.filter((it) => !it.menuOnly).map((it) =>
             it.cmd === 'help' ? (
               <a key={it.cmd} data-tour="help" className="tb-btn tb-secondary" href={HELP_URL} target="_blank" rel="noopener" title={it.title} aria-label={it.label}>
                 <Icon name={it.icon} />
