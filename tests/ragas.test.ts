@@ -35,6 +35,20 @@ describe('raga data', () => {
       for (const t of (aro + ' ' + ava).split(' ')) expect(allowed.has(t.replace(/['`]/g, '')), name + ' (' + n + '): ' + t).toBe(true);
     }
   });
+  test('no raga is listed twice', () => {
+    const seen = new Set<string>();
+    for (const [name] of RAGAS) {
+      expect(seen.has(name), name).toBe(false);
+      seen.add(name);
+    }
+  });
+  test('Kāśirāmakriya, the Dīkṣitar name for the 51st melakarta, is found under its common spellings', () => {
+    for (const q of ['Kashiramakriya', 'kasiramakriya', 'Kāśirāmakriya', 'kASIrAmakriya']) {
+      const hit = findRagas(q, 5)[0];
+      expect(hit?.name, q).toBe('Kāśirāmakriya');
+      expect(hit?.mela, q).toBe(51);
+    }
+  });
   test('typed names have no stray capitals at the start of a word (a capital is another sound)', () => {
     for (const [name, typed] of RAGAS) for (const w of typed.split(' ')) expect(/^[A-Z][a-z]/.test(w) && !/^[AIUEOSLNTD]/.test(w), name + ': ' + typed).toBe(false);
   });
