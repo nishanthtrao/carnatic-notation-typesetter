@@ -550,7 +550,6 @@ function buildMenu() {
       role: 'help',
       submenu: [
         { label: 'Manual', accelerator: 'F1', click: openManual },
-        { label: 'Feedback and Suggestions…', click: () => send('feedback') },
         { label: 'About and Credits…', click: () => send('about') },
         { label: "Arun K's Original Typesetter (SourceForge)", click: () => shell.openExternal('https://sourceforge.net/projects/cmnt/') },
         ...(isMac ? [] : [{ type: 'separator' }, { role: 'about' }]),
