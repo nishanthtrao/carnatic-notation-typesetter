@@ -775,7 +775,7 @@ function Editor({ initial }: { initial: Initial }) {
                   </button>
                 )}
                 <button type="button" className="credit-link" onClick={() => setDialog('about')} title="About this app and its original creator">
-                  Based on Arun K's typesetter
+                  Based on Arun K’s typesetter
                 </button>
                 {!autoUpdate && (
                   <button

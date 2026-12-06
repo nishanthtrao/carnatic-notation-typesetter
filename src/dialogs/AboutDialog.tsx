@@ -34,7 +34,7 @@ export function AboutDialog({ open, onClose, onFeedback }: { open: boolean; onCl
               <a href="https://sourceforge.net/projects/cmnt/" target="_blank" rel="noopener noreferrer">Original project on SourceForge</a>
             </li>
             <li>
-              <a href="http://arunk.freepgs.com/wordpress/cm-typesetter/about/" target="_blank" rel="noopener noreferrer">Arun K's page about the typesetter</a>
+              <a href="http://arunk.freepgs.com/wordpress/cm-typesetter/about/" target="_blank" rel="noopener noreferrer">Arun K’s page about the typesetter</a>
             </li>
           </ul>
         </section>
