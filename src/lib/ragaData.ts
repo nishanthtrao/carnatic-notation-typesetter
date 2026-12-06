@@ -92,7 +92,7 @@ export const RAGAS: RagaRow[] = [
   ["Tōḍi", "tODi", "s r1 g2 m1 p d1 n2 s'", "s' n2 d1 p m1 g2 r1 s", 8, 1],
   ["Kalyāṇi", "kalyANi", "s r2 g3 m2 p d2 n3 s'", "s' n3 d2 p m2 g3 r2 s", 65, 1],
   ["Pantuvarāḷi", "paMtuvarALi", "s r1 g3 m2 p d1 n3 s'", "s' n3 d1 p m2 g3 r1 s", 51, 1],
-  ["Kāmavardhini", "kAmavardhini", "s r1 g3 m2 p d1 n3 s'", "s' n3 d1 p m2 g3 r1 s", 51, 1],
+  ["Kāśirāmakriya", "kASIrAmakriya", "s r1 g3 m2 p d1 n3 s'", "s' n3 d1 p m2 g3 r1 s", 51, 1],
   ["Sumadhyuti", "sumadhyuti", "s r2 g2 m2 p d1 n3 s'", "s' n3 d1 p m2 g2 r2 s", 57, 1],
   ["Mēchakalyāṇi", "mEcakalyANi", "s r2 g3 m2 p d2 n3 s'", "s' n3 d2 p m2 g3 r2 s", 65, 1],
   ["Kanakāmbari", "kanakAmbari", "s r1 m1 p d1 s'", "s' n1 d1 p m1 g1 r1 s", 1, 0],
