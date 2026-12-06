@@ -10,7 +10,7 @@ import { Modal } from '../components/Modal';
 import { FONT_STYLES, normaliseLang, parse, parseTala, parseFontStyle, parseGati, parseHeading, parseMargin, parseMargins, writeMargins, DEFAULT_MARGIN, render, styleFamilies, swaraSample, SWARA_RE, transliterate, type FontStyle, type Lang } from '../engine';
 import { Icon } from '../components/Icons';
 import { DIRECTIVE_GROUPS, DIRECTIVES, GROUP_ORDER, LANG_OPTIONS, LAYOUT_OPTIONS, type DirectiveInfo } from '../lib/directives';
-import { Check, Chevron, Field, Select } from './common';
+import { Check, Chevron, Field, Select, onRadioKeys } from './common';
 
 export type AssistMode =
   | { kind: 'pick' }
@@ -802,13 +802,14 @@ function TalaForm({ value, onClose, onApply, footer }: FormProps) {
           </section>
           <section className="form-section">
             <h3 className="list-head">Jāti</h3>
-            <div className="segmented seg-fill" role="radiogroup" aria-label="Jāti">
+            <div className="segmented seg-fill" role="radiogroup" aria-label="Jāti" onKeyDown={onRadioKeys}>
               {JATI_ROWS.map(([k, label, n]) => (
                 <button
                   key={k}
                   type="button"
                   role="radio"
                   aria-checked={jati === k}
+                  tabIndex={jati === k ? 0 : -1}
                   onClick={() => {
                     setJati(k);
                     setSelTab('suladi');
@@ -842,9 +843,9 @@ function TalaForm({ value, onClose, onApply, footer }: FormProps) {
       {!noTala && (
         <section className="form-section">
           <h3 className="list-head">Nadai</h3>
-          <div className="segmented seg-fill" role="radiogroup" aria-label="Nadai">
+          <div className="segmented seg-fill" role="radiogroup" aria-label="Nadai" onKeyDown={onRadioKeys}>
             {JATI_ROWS.map(([k, label, n]) => (
-              <button key={k} type="button" role="radio" aria-checked={nadai === k} onClick={() => setNadai(k)}>
+              <button key={k} type="button" role="radio" aria-checked={nadai === k} tabIndex={nadai === k ? 0 : -1} onClick={() => setNadai(k)}>
                 {label}
                 <small>{n}</small>
               </button>

@@ -1453,5 +1453,6 @@ select optgroup {
 .feedback-kind button { flex: 1; padding: 4px 8px; font-size: 13px; }
 .feedback-form textarea { min-height: 7.5em; }
 .feedback-sent p { margin: 0 0 8px; }
+.feedback-error { margin: 0; font-size: 12.5px; }
 .link-button { background: none; border: 0; padding: 0; font: inherit; color: var(--accent); cursor: pointer; text-align: left; }
 .link-button:hover { text-decoration: underline; }

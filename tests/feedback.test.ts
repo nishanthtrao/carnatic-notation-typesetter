@@ -39,11 +39,27 @@ describe('the feedback form', () => {
     await sendFeedback(q);
     expect(f.mock.calls[0][0]).toBe('https://docs.google.com/forms/d/e/FORMID/formResponse');
     expect(f.mock.calls[0][1]).toMatchObject({ method: 'POST', mode: 'no-cors' });
-    const link = new URL(formLink(q));
+    const link = new URL(formLink('idea', 'Hi', '', null, ''));
     expect(link.pathname).toBe('/forms/d/e/FORMID/viewform');
     expect(link.searchParams.get('entry.2')).toBe('Hi');
+    expect(link.searchParams.get('entry.1')).toBe('An idea');
+  });
+  test('the fallback link stays short enough to open, even for a long message', () => {
+    const link = formLink('problem', 'x', 'd'.repeat(40000), 'S: s r g m p d n s ||\n'.repeat(3000), '');
+    expect(link.length).toBeLessThanOrEqual(7000);
+    expect(formLink('problem', 'x', 'ಕ'.repeat(40000), null, '').length).toBeLessThanOrEqual(7000);
+    const q = new URL(link).searchParams;
+    expect(q.get('entry.3')).toContain('too long to send whole');
+    expect(q.get('entry.4')).toContain('too long to send whole');
+  });
+  test('cutting a long message never splits an emoji', () => {
+    const q = formFields('idea', 'x', '🎻'.repeat(20000), null, '');
+    const d = q.get('entry.3')!;
+    expect(d.length).toBeLessThanOrEqual(29000);
+    expect(d).not.toMatch(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/);
   });
   test('names the browser and system briefly', () => {
+    expect(browserName('Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/537.36 (KHTML, like Gecko) carnatic-typesetter/3.0 Chrome/130.0 Electron/33.2.0 Safari/537.36')).toBe('Desktop app (Electron 33) on macOS');
     expect(browserName('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36')).toBe('Chrome 131 on Windows');
     expect(browserName('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1')).toBe('Safari 17.0 on iOS');
   });

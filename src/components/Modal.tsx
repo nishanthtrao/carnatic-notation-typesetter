@@ -21,6 +21,8 @@ export function Modal({ title, open, onClose, children, footer, dismiss = 'done'
     if (open && !d.open) {
       if (typeof d.showModal === 'function') d.showModal();
       else d.setAttribute('open', '');
+      // React's autoFocus runs before the dialog is open, so it can't take; this does
+      d.querySelector<HTMLElement>('[data-autofocus]')?.focus();
     } else if (!open && d.open) d.close();
   }, [open]);
   return (
