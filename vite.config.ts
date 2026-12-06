@@ -17,7 +17,7 @@ const CSP = [
   "font-src 'self' data:",
   "manifest-src 'self'",
   "worker-src 'self'",
-  "connect-src 'self' blob: data: https://api.anthropic.com https://api.openai.com https://generativelanguage.googleapis.com https://openrouter.ai",
+  "connect-src 'self' blob: data: https://docs.google.com https://api.anthropic.com https://api.openai.com https://generativelanguage.googleapis.com https://openrouter.ai",
   "object-src 'none'",
   "base-uri 'none'",
 ].join('; ');
