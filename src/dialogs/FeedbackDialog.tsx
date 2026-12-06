@@ -187,18 +187,22 @@ export function FeedbackDialog({ open, onClose, songText }: { open: boolean; onC
         </div>
       ) : (
         <>
-          <p className="feedback-intro">Ideas, problems or anything else about the typesetter: every message is read.</p>
-          <div className="segmented feedback-kind" role="radiogroup" aria-label="What would you like to send?">
-            {KINDS.map((x) => (
-              <button key={x.kind} type="button" role="radio" aria-checked={kind === x.kind} onClick={() => setKind(x.kind)}>
-                {x.label}
-              </button>
-            ))}
-          </div>
           <div className="form-grid feedback-form">
+            <span className="form-label" id="fb-kind">
+              Type
+            </span>
+            <div className="segmented feedback-kind" role="radiogroup" aria-labelledby="fb-kind">
+              {KINDS.map((x) => (
+                <button key={x.kind} type="button" role="radio" aria-checked={kind === x.kind} onClick={() => setKind(x.kind)}>
+                  {x.label}
+                </button>
+              ))}
+            </div>
             <label htmlFor="fb-summary">Summary</label>
             <input id="fb-summary" type="text" maxLength={120} placeholder={k.summary} value={summary} onChange={(e) => setSummary(e.target.value)} autoFocus />
-            <label htmlFor="fb-details">Details</label>
+            <label htmlFor="fb-details" className="top">
+              Details
+            </label>
             <textarea id="fb-details" rows={6} placeholder={k.details} value={details} onChange={(e) => setDetails(e.target.value)} />
             <label htmlFor="fb-reply">Your email</label>
             <input
@@ -218,7 +222,7 @@ export function FeedbackDialog({ open, onClose, songText }: { open: boolean; onC
             </div>
           </div>
           <p className="hint">
-            Sent with it: {aboutThisDevice()}. No account needed. Only the typesetter’s maintainer can read what you send.
+            Only the typesetter’s maintainer reads these. Sent with your message: {aboutThisDevice()}.
           </p>
         </>
       )}

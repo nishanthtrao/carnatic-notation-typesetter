@@ -587,8 +587,9 @@ textarea#input::selection { background: var(--accent-soft); }
 .dlg a { color: var(--accent); }
 
 .form-grid { display: grid; grid-template-columns: max-content 1fr; gap: 10px 14px; align-items: center; }
-.form-grid > label { color: var(--label-2); font-size: 13px; text-align: right; }
-.form-grid input[type='text'], .form-grid input[type='number'], .form-grid input[type='password'], .form-grid input[type='search'], .form-grid select, .form-grid textarea {
+.form-grid > label, .form-grid > .form-label { color: var(--label-2); font-size: 13px; text-align: right; }
+.form-grid > label.top { align-self: start; padding-top: 7px; }
+.form-grid input[type='text'], .form-grid input[type='email'], .form-grid input[type='url'], .form-grid input[type='number'], .form-grid input[type='password'], .form-grid input[type='search'], .form-grid select, .form-grid textarea {
   width: 100%;
   padding: 6px 10px;
   border: 0;
@@ -676,7 +677,8 @@ select optgroup {
   .dlg-inner { max-height: 92vh; max-height: 92dvh; }
   .dlg menu { padding-bottom: max(18px, env(safe-area-inset-bottom)); flex-wrap: wrap; }
   .form-grid { grid-template-columns: 1fr; gap: 4px; }
-  .form-grid > label { text-align: left; margin-top: 6px; }
+  .form-grid > label, .form-grid > .form-label { text-align: left; margin-top: 6px; }
+  .form-grid > label.top { padding-top: 0; }
   .review-grid { grid-template-columns: 1fr; }
   .review-pages { max-height: 24vh; flex-direction: row; }
   .review-pages img { width: auto; height: 20vh; }
@@ -1447,9 +1449,8 @@ select optgroup {
 }
 
 /* ---- Feedback ---------------------------------------------------------------- */
-.feedback-intro { margin: 0 0 12px; color: var(--label-2); font-size: 13px; }
-.feedback-kind { display: flex; margin-bottom: 14px; }
-.feedback-kind button { flex: 1; }
+.feedback-kind { display: flex; }
+.feedback-kind button { flex: 1; padding: 4px 8px; font-size: 13px; }
 .feedback-form textarea { min-height: 7.5em; }
 .feedback-sent p { margin: 0 0 8px; }
 .link-button { background: none; border: 0; padding: 0; font: inherit; color: var(--accent); cursor: pointer; text-align: left; }
