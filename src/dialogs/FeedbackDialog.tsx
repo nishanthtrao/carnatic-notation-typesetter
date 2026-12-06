@@ -6,7 +6,7 @@
 import { useEffect, useState } from 'react';
 import { Modal } from '../components/Modal';
 import { IS_DEV } from '../lib/channel';
-import { FEEDBACK_FORM } from '../lib/feedbackForm';
+import { FEEDBACK_FORM, formReady } from '../lib/feedbackForm';
 import { VERSION } from '../lib/version';
 import { Check } from './common';
 
@@ -90,7 +90,6 @@ export function formFields(kind: Kind, summary: string, details: string, song: s
   return q;
 }
 
-export const formReady = () => Boolean(FEEDBACK_FORM.id && FEEDBACK_FORM.entry.summary);
 const formBase = () => 'https://docs.google.com/forms/d/e/' + FEEDBACK_FORM.id;
 
 /** Sends the answers. Google gives no readable reply to another site, so this

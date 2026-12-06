@@ -35,6 +35,7 @@ import { MAX_NOTATION_BYTES, NotNotation, safeFileName, canPickFiles, downloadTe
 import { KEYS, store } from '../lib/storage';
 import { IS_DEV } from '../lib/channel';
 import APP_ICON from '../assets/app-icon.png';
+import { formReady } from '../lib/feedbackForm';
 
 type DialogName = 'new' | 'examples' | 'share' | 'photo' | 'settings' | 'copy' | 'about' | 'letters' | 'history' | 'feedback' | null;
 
@@ -419,7 +420,7 @@ function Editor({ initial }: { initial: Initial }) {
       examples: () => setDialog('examples'),
       history: () => setDialog('history'),
       tour: () => setTour(true),
-      feedback: () => setDialog('feedback'),
+      feedback: () => formReady() && setDialog('feedback'),
       about: () => setDialog('about'),
       letters: () => {
         const ed = editor.current;
@@ -768,9 +769,11 @@ function Editor({ initial }: { initial: Initial }) {
               <footer className="pane-foot">
                 <IssuesBadge list={doc.warnings} open={issuesOpen} onToggle={() => setIssuesOpen(!issuesOpen)} />
                 <span className="status" aria-live="polite">{status}</span>
-                <button type="button" className="credit-link" onClick={() => setDialog('feedback')} title="Send an idea or report a problem">
-                  Feedback
-                </button>
+                {formReady() && (
+                  <button type="button" className="credit-link" onClick={() => setDialog('feedback')} title="Send an idea or report a problem">
+                    Feedback
+                  </button>
+                )}
                 <button type="button" className="credit-link" onClick={() => setDialog('about')} title="About this app and its original creator">
                   Based on Arun K's typesetter
                 </button>
@@ -832,7 +835,7 @@ function Editor({ initial }: { initial: Initial }) {
           setTimeout(() => editor.current?.goToLine(line), 0);
         }}
       />
-      <AboutDialog open={dialog === 'about'} onClose={() => setDialog(null)} onFeedback={() => setDialog('feedback')} />
+      <AboutDialog open={dialog === 'about'} onClose={() => setDialog(null)} onFeedback={formReady() ? () => setDialog('feedback') : undefined} />
       <FeedbackDialog open={dialog === 'feedback'} onClose={() => setDialog(null)} songText={() => textRef.current} />
       {dialog === 'letters' && (
         <LettersDialog

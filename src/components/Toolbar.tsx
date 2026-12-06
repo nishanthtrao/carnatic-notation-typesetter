@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from './Icons';
+import { formReady } from '../lib/feedbackForm';
 
 const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad|iPod/.test(navigator.userAgent);
 const TOUCH_ONLY = typeof matchMedia === 'function' && matchMedia('(hover: none) and (pointer: coarse)').matches;
@@ -57,9 +58,10 @@ const GROUPS: Item[][] = [
 ];
 
 const HELP_URL = 'docs/manual.html';
+const shown = (it: Item) => it.cmd !== 'feedback' || formReady();
 
 export function Toolbar({ onCommand, desktop }: { onCommand: (c: Command) => void; desktop: boolean }) {
-  const groups = GROUPS.map((g) => g.filter((it) => !it.only || (it.only === 'desktop') === desktop).map((it) => ({ ...it, title: shortcutHints(it.title, desktop) })));
+  const groups = GROUPS.map((g) => g.filter((it) => shown(it) && (!it.only || (it.only === 'desktop') === desktop)).map((it) => ({ ...it, title: shortcutHints(it.title, desktop) })));
   const secondary = groups.flat().filter((it) => it.secondary);
   // on a very narrow screen the buttons scroll sideways: mark the edges that have more past them
   const nav = useRef<HTMLElement>(null);
