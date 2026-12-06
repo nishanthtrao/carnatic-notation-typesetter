@@ -1,42 +1,51 @@
 // @vitest-environment jsdom
-import { describe, expect, test } from 'vitest';
-import { browserName, issueUrl } from '../src/dialogs/FeedbackDialog';
+import { afterEach, describe, expect, test, vi } from 'vitest';
+import { browserName, formFields, formLink, sendFeedback } from '../src/dialogs/FeedbackDialog';
+import { FEEDBACK_FORM } from '../src/lib/feedbackForm';
 
-const params = (url: string) => new URL(url).searchParams;
+const saved = structuredClone(FEEDBACK_FORM);
+Object.assign(FEEDBACK_FORM, {
+  id: 'FORMID',
+  entry: { kind: '1', summary: '2', details: '3', notation: '4', replyTo: '5', device: '6' },
+});
+afterEach(() => vi.restoreAllMocks());
 
-describe('the feedback link', () => {
-  test('opens a new issue on the project with the message filled in', () => {
-    const url = issueUrl('idea', 'Lyrics size', 'Let me set it separately', null);
-    expect(url.startsWith('https://github.com/nishanthtrao/carnatic-notation-typesetter/issues/new?')).toBe(true);
-    const q = params(url);
-    expect(q.get('title')).toBe('Idea: Lyrics size');
-    expect(q.get('body')).toContain('Let me set it separately');
-    expect(q.get('body')).toContain('Version 3.0');
-    expect(q.get('labels')).toBe('enhancement');
+describe('the feedback form', () => {
+  test('fills in every answer, with the choice spelt as the form lists it', () => {
+    const q = formFields('idea', ' Lyrics size ', 'Let me set it separately', null, 'a@b.c');
+    expect(q.get('entry.1')).toBe('An idea');
+    expect(q.get('entry.2')).toBe('Lyrics size');
+    expect(q.get('entry.3')).toBe('Let me set it separately');
+    expect(q.get('entry.5')).toBe('a@b.c');
+    expect(q.get('entry.6')).toContain('Version 3.0');
+    expect(formFields('problem', 'x', '', null, '').get('entry.1')).toBe('A problem');
+    expect(formFields('other', 'x', '', null, '').get('entry.1')).toBe('Other');
   });
-  test('a problem is labelled as a bug, and something else gets no label', () => {
-    expect(params(issueUrl('problem', 'x', '', null)).get('labels')).toBe('bug');
-    expect(params(issueUrl('other', 'x', '', null)).get('labels')).toBeNull();
-    expect(params(issueUrl('other', 'Hello', '', null)).get('title')).toBe('Hello');
+  test('the notation and an empty email are left out unless given', () => {
+    const q = formFields('problem', 'x', 'y', null, ' ');
+    expect(q.has('entry.4')).toBe(false);
+    expect(q.has('entry.5')).toBe(false);
+    expect(formFields('problem', 'x', 'y', 'S: s r g ||', '').get('entry.4')).toBe('S: s r g ||');
   });
-  test('the notation goes in only when asked for, in a folded block', () => {
-    expect(params(issueUrl('problem', 'x', 'y', null)).get('body')).not.toContain('The notation');
-    const body = params(issueUrl('problem', 'x', 'y', 'Title: "s"\nS: s r g ||')).get('body')!;
-    expect(body).toContain('<details><summary>The notation</summary>');
-    expect(body).toContain('S: s r g ||');
+  test('a long song or message is cut to what one answer holds', () => {
+    const q = formFields('problem', 'x', 'ಕ'.repeat(40000), 'S: s r g m p d n s ||\n'.repeat(3000), '');
+    expect(q.get('entry.4')!.length).toBeLessThanOrEqual(29000);
+    expect(q.get('entry.4')).toContain('too long to send whole');
+    expect(q.get('entry.3')!.length).toBeLessThanOrEqual(29000);
   });
-  test('a long song or message is cut so GitHub accepts the link', () => {
-    const song = 'S: s r g m p d n s ||\n'.repeat(2000);
-    const url = issueUrl('problem', 'x', 'y', song);
-    expect(url.length).toBeLessThanOrEqual(7500);
-    expect(params(url).get('body')).toContain('the beginning; it was too long to send whole');
-    const long = issueUrl('idea', 'x', 'ಸಾ '.repeat(5000), null);
-    expect(long.length).toBeLessThanOrEqual(7500);
-    expect(params(long).get('body')).toContain('cut short');
+  test('sends to the form, and the fallback link opens it filled in', async () => {
+    const f = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response());
+    const q = formFields('idea', 'Hi', '', null, '');
+    await sendFeedback(q);
+    expect(f.mock.calls[0][0]).toBe('https://docs.google.com/forms/d/e/FORMID/formResponse');
+    expect(f.mock.calls[0][1]).toMatchObject({ method: 'POST', mode: 'no-cors' });
+    const link = new URL(formLink(q));
+    expect(link.pathname).toBe('/forms/d/e/FORMID/viewform');
+    expect(link.searchParams.get('entry.2')).toBe('Hi');
   });
-  test('names the browser in a few words', () => {
-    expect(browserName('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36')).toBe('Chrome 131 on Windows');
-    expect(browserName('Mozilla/5.0 (iPhone; CPU iPhone OS 17_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.1 Mobile/15E148 Safari/604.1')).toBe('Safari 17.1 on iOS');
-    expect(browserName('Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36 Edg/131.0')).toBe('Edge 131 on Windows');
+  test('names the browser and system briefly', () => {
+    expect(browserName('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36')).toBe('Chrome 131 on Windows');
+    expect(browserName('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1')).toBe('Safari 17.0 on iOS');
   });
 });
+void saved;

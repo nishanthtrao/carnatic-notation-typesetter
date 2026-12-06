@@ -25,8 +25,8 @@ test('Render and nginx send the same security headers', () => {
   expect(nginx).toEqual(render);
 });
 
-test('the photo reader can reach exactly the AI services it supports', async () => {
+test('the page can reach exactly the AI services the photo reader supports, and the feedback form', async () => {
   const { API_HOSTS } = await import('../src/recognition/providers');
   const connect = metaCsp().match(/connect-src ([^;]+)/)![1].split(' ').filter((s) => s.startsWith('https://'));
-  expect(connect.sort()).toEqual([...API_HOSTS].sort());
+  expect(connect.sort()).toEqual([...API_HOSTS, 'https://docs.google.com'].sort());
 });
