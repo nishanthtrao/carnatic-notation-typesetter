@@ -159,6 +159,10 @@ button { font: inherit; color: inherit; }
   backdrop-filter: saturate(180%) blur(30px);
   box-shadow: var(--shadow-sheet), 0 0 0 0.5px var(--separator);
   animation: menu-in 0.14s ease-out;
+  /* a short screen (a phone on its side) can't fit every item: scroll the menu, not the page */
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 @keyframes menu-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 .menu [role='menuitem'] {
@@ -189,7 +193,7 @@ button { font: inherit; color: inherit; }
 }
 
 /* ---- Workspace ------------------------------------------------------------ */
-.workspace { flex: 1; min-height: 0; display: grid; }
+.workspace { flex: 1; min-height: 0; display: grid; padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); }
 .workspace.layout-side {
   grid-template-columns: minmax(0, var(--split-x)) 9px minmax(0, 1fr);
   grid-template-areas: 'editor split preview';
@@ -429,7 +433,7 @@ textarea#input::selection { background: var(--accent-soft); }
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 6px 12px max(6px, env(safe-area-inset-bottom));
+  padding: 6px max(12px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
   border-top: 0.5px solid var(--separator);
   background: var(--material-strong);
   font-size: 12px;
@@ -674,7 +678,7 @@ select optgroup {
   }
   .dlg[open] { animation: sheet-up 0.28s cubic-bezier(0.2, 0.9, 0.3, 1); }
   @keyframes sheet-up { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
-  .dlg-inner { max-height: 92vh; max-height: 92dvh; }
+  .dlg-inner { max-height: 92vh; max-height: 92dvh; padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); }
   .dlg menu { padding-bottom: max(18px, env(safe-area-inset-bottom)); flex-wrap: wrap; }
   .form-grid { grid-template-columns: 1fr; gap: 4px; }
   .form-grid > label, .form-grid > .form-label { text-align: left; margin-top: 6px; }
