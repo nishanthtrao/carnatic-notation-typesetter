@@ -174,7 +174,7 @@ function MoreMenu({ items, onCommand }: { items: Item[]; onCommand: (c: Command)
           ref={menu}
           className="menu"
           role="menu"
-          style={{ top: pos.top, right: pos.right }}
+          style={{ top: pos.top, right: pos.right, maxHeight: `calc(100dvh - ${pos.top + 8}px)` }}
           onKeyDown={(e) => {
             // arrow keys move between the items
             if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
