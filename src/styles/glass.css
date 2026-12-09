@@ -1,42 +1,54 @@
 /*
  * Liquid Glass (html.glass, set by lib/glass.ts on Apple devices that can blur).
  *
- * As in macOS 26 and iOS 26: the toolbar's buttons sit in glass capsules that
+ * As in macOS and iOS 26 and later: the toolbar's buttons sit in glass capsules that
  * float over the content, the page scrolls up underneath them, and the other
  * floating controls (the zoom pill, the Notation | Text switch) are glass too.
  * Dialogs, lists and the page itself stay solid: Apple keeps glass for controls,
  * not content.
  */
 html.glass {
-  --glass-fill: rgba(255, 255, 255, 0.42);
-  --glass-edge: rgba(255, 255, 255, 0.85);
-  --glass-rim: rgba(0, 0, 0, 0.06);
-  --glass-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 8px 24px rgba(0, 0, 0, 0.1);
-  --glass-blur: blur(14px) saturate(190%) brightness(1.04);
+  /* clear enough to see what passes underneath, as in macOS and iOS 26 and later */
+  --glass-fill: rgba(255, 255, 255, 0.26);
+  /* a sheen: light catches the top of the glass and comes back faintly off the bottom */
+  --glass-sheen: linear-gradient(to bottom, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.12) 45%, rgba(255, 255, 255, 0.06) 70%, rgba(255, 255, 255, 0.2));
+  --glass-blur: blur(10px) saturate(185%) brightness(1.08);
+  /* the edges: a bright rim on top, a fainter one below and at the sides, and light gathered inside */
+  --glass-rims:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0.5px rgba(255, 255, 255, 0.5),
+    inset 1px 0 0.5px rgba(255, 255, 255, 0.35),
+    inset -1px 0 0.5px rgba(255, 255, 255, 0.35),
+    inset 0 0 0 0.5px rgba(0, 0, 0, 0.08),
+    inset 0 0 14px rgba(255, 255, 255, 0.28);
+  --glass-shadow: 0 1px 2px rgba(0, 0, 0, 0.07), 0 6px 22px rgba(0, 0, 0, 0.12);
 }
 @media (prefers-color-scheme: dark) {
   html.glass {
-    --glass-fill: rgba(58, 58, 62, 0.45);
-    --glass-edge: rgba(255, 255, 255, 0.2);
-    --glass-rim: rgba(0, 0, 0, 0.35);
-    --glass-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.35);
-    --glass-blur: blur(14px) saturate(170%) brightness(0.9);
+    --glass-fill: rgba(30, 30, 34, 0.36);
+    --glass-sheen: linear-gradient(to bottom, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.03) 45%, rgba(255, 255, 255, 0.01) 70%, rgba(255, 255, 255, 0.06));
+    --glass-blur: blur(10px) saturate(170%) brightness(0.92);
+    --glass-rims:
+      inset 0 1px 0.5px rgba(255, 255, 255, 0.32),
+      inset 0 -1px 0.5px rgba(255, 255, 255, 0.12),
+      inset 1px 0 0.5px rgba(255, 255, 255, 0.1),
+      inset -1px 0 0.5px rgba(255, 255, 255, 0.1),
+      inset 0 0 0 0.5px rgba(0, 0, 0, 0.4),
+      inset 0 0 14px rgba(255, 255, 255, 0.06);
+    --glass-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 6px 22px rgba(0, 0, 0, 0.4);
   }
 }
 
-/* one recipe for every glass control: a light fill, a bright top edge, a soft shadow */
+/* one recipe for every glass control */
 html.glass .tb-group,
 html.glass .view-switch,
 html.glass .zoom-pill,
 html.glass .install-btn,
 html.glass .layout-toggle {
-  background: var(--glass-fill);
+  background: var(--glass-sheen), var(--glass-fill);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
-  box-shadow:
-    inset 0 1px 0 var(--glass-edge),
-    inset 0 0 0 0.5px var(--glass-rim),
-    var(--glass-shadow);
+  box-shadow: var(--glass-rims), var(--glass-shadow);
 }
 
 /* the toolbar floats: no band behind it, the content runs up underneath */
@@ -56,14 +68,15 @@ html.glass .preview-pane::after {
   content: '';
   position: absolute;
   inset: 0 0 auto 0;
-  height: calc(var(--tb-h, 64px) + 18px);
+  height: calc(var(--tb-h, 64px) * 0.6);
   z-index: 1;
   pointer-events: none;
-  background: linear-gradient(to bottom, color-mix(in srgb, var(--canvas) 88%, transparent) 0%, color-mix(in srgb, var(--canvas) 55%, transparent) 70%, transparent 100%);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-  -webkit-mask-image: linear-gradient(to bottom, #000 65%, transparent);
-  mask-image: linear-gradient(to bottom, #000 65%, transparent);
+  /* a soft edge only: the page shows through the glass below it */
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--canvas) 55%, transparent), transparent);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+  -webkit-mask-image: linear-gradient(to bottom, #000 40%, transparent);
+  mask-image: linear-gradient(to bottom, #000 40%, transparent);
 }
 html.glass .workspace { flex: 1; }
 /* the unsaved-work bar floats under the toolbar as a glass card */
@@ -71,13 +84,11 @@ html.glass .recover-bar {
   margin: 0 max(14px, env(safe-area-inset-right)) 10px max(14px, env(safe-area-inset-left));
   border: 0;
   border-radius: 14px;
-  background: color-mix(in srgb, var(--accent) 12%, var(--glass-fill));
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
-  box-shadow:
-    inset 0 1px 0 var(--glass-edge),
-    inset 0 0 0 0.5px var(--glass-rim),
-    var(--glass-shadow);
+  /* a card with text to read: more frosted than the buttons */
+  background: var(--glass-sheen), color-mix(in srgb, var(--accent) 10%, color-mix(in srgb, var(--surface) 70%, transparent));
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  backdrop-filter: blur(16px) saturate(180%);
+  box-shadow: var(--glass-rims), var(--glass-shadow);
 }
 html.glass .preview-scroll { padding-top: calc(var(--tb-h, 64px) + 16px); }
 /* the editor starts below the toolbar when it is at the top: side by side, or on its own on a phone */
@@ -100,13 +111,18 @@ html.glass .tb-btn:active { background: color-mix(in srgb, var(--label) 14%, tra
 html.glass .tb-group:has(> .tb-btn.prominent) { background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; padding: 0; }
 html.glass .tb-btn.prominent {
   height: 34px;
+  background: var(--glass-sheen), color-mix(in srgb, var(--accent) 80%, transparent);
+  -webkit-backdrop-filter: blur(5px) saturate(180%);
+  backdrop-filter: blur(5px) saturate(180%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.55),
+    inset 0 -1px 0.5px rgba(255, 255, 255, 0.2),
+    inset 0 0 12px rgba(255, 255, 255, 0.15),
     0 1px 2px rgba(0, 0, 0, 0.12),
     0 6px 16px color-mix(in srgb, var(--accent) 30%, transparent);
 }
 /* keep the colour on hover and press (the general glass hover above would clear it) */
-html.glass .tb-btn.prominent:hover { background: var(--accent-hover); }
+html.glass .tb-btn.prominent:hover { background: var(--glass-sheen), color-mix(in srgb, var(--accent-hover) 88%, transparent); }
 html.glass .tb-btn.prominent:active { background: color-mix(in srgb, var(--accent-hover) 85%, #000); }
 
 /* icons only (narrow windows): round capsules */
@@ -122,9 +138,7 @@ html.glass .view-switch button[aria-selected='true'] {
   background: color-mix(in srgb, var(--surface) 80%, transparent);
 }
 
-/* the zoom pill over the page */
-html.glass .zoom-pill { opacity: 0.9; }
 
-/* the toolbar scrolls sideways on narrow screens, which would clip the capsules' shadows:
-   give it room for them without moving anything */
-html.glass .toolbar { padding: 8px 8px 16px; margin-top: -8px; margin-right: -8px; margin-bottom: -16px; }
+/* the toolbar scrolls sideways on narrow screens, which clips whatever spills out of it:
+   give the capsules' shadows room all round, without moving anything */
+html.glass .toolbar { padding: 8px 14px 30px; margin-top: -8px; margin-right: -14px; margin-bottom: -30px; }
