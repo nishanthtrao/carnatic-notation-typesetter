@@ -136,10 +136,22 @@ function Editor({ initial }: { initial: Initial }) {
   };
   const [splitY, setSplitY] = useState(() => storedShare(KEYS.split, 52));
   const [splitX, setSplitX] = useState(() => storedShare(KEYS.splitX, 42));
-  const [layout, setLayout] = useState<'side' | 'stack'>(() => {
+  // side by side on a wide screen, or a phone or tablet turned on its side (where stacking
+  // would leave the text a couple of lines tall); follows the screen until a layout is chosen
+  const [chosenLayout, setChosenLayout] = useState<'side' | 'stack' | null>(() => {
     const v = store.get(KEYS.layout);
-    return v === 'side' || v === 'stack' ? v : window.innerWidth >= 1000 ? 'side' : 'stack';
+    return v === 'side' || v === 'stack' ? v : null;
   });
+  const wideQuery = '(min-width: 1000px), (min-aspect-ratio: 16/10)';
+  const [wide, setWide] = useState(() => typeof matchMedia !== 'function' || matchMedia(wideQuery).matches);
+  useEffect(() => {
+    if (typeof matchMedia !== 'function') return;
+    const mq = matchMedia(wideQuery);
+    const on = () => setWide(mq.matches);
+    mq.addEventListener?.('change', on);
+    return () => mq.removeEventListener?.('change', on);
+  }, []);
+  const layout = chosenLayout ?? (wide ? 'side' : 'stack');
   const [view, setView] = useState<'notation' | 'text'>('notation');
   const [issuesOpen, setIssuesOpen] = useState(false);
   const [docState, setDocState] = useState({ name: '', dirty: initial.dirty });
@@ -665,7 +677,7 @@ function Editor({ initial }: { initial: Initial }) {
             aria-label="Change layout"
             onClick={() => {
               const next = layout === 'side' ? 'stack' : 'side';
-              setLayout(next);
+              setChosenLayout(next);
               store.set(KEYS.layout, next);
             }}
           >
