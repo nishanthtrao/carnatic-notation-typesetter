@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import { marginShare, render, type NotationDoc, type RenderHandle } from '../engine';
+import { marginShare, pageMm, render, type NotationDoc, type RenderHandle } from '../engine';
 import { store } from '../lib/storage';
 import { Icon } from './Icons';
 
@@ -7,6 +7,9 @@ const ZOOM_KEY = 'cmnt.v3.zoom';
 const MIN = 0.5;
 const MAX = 3;
 const STEPS = [0.5, 0.67, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3];
+/** The widest the page is drawn when it fits the window (CSS px), in portrait and in landscape. */
+const FIT_MAX = { portrait: 900, landscape: 1240 };
+const PX_PER_MM = 96 / 25.4;
 const clamp = (z: number) => Math.min(MAX, Math.max(MIN, Math.round(z * 100) / 100));
 
 /** Where to keep still while zooming: a point on the page and where it is on screen. */
@@ -137,7 +140,7 @@ export function Preview({ doc, onJumpToLine, landscape, zoomable, followLine = n
     const measure = () => {
       const cs = getComputedStyle(sc);
       const avail = sc.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-      const most = parseFloat(getComputedStyle(pp).maxWidth) || Infinity;
+      const most = landscape ? FIT_MAX.landscape : FIT_MAX.portrait;
       const w = Math.max(200, Math.floor(Math.min(avail, most)));
       const h = pp.offsetHeight;
       setSize((s) => (s.w === w && s.h === h ? s : { w, h }));
@@ -206,19 +209,25 @@ export function Preview({ doc, onJumpToLine, landscape, zoomable, followLine = n
 
   const fit = zoom === 1;
   const ready = size.w > 0;
+  // the zoomable page is always drawn at the paper's real width and scaled; others fill their box
+  const mm = pageMm(doc.page);
+  const pageW = mm.width * PX_PER_MM;
+  const scaled = ready && (zoomable || !fit);
+  const scale = zoomable ? (size.w / pageW) * zoom : zoom;
+  const paperW = zoomable ? pageW : size.w;
   return (
     <>
       <div ref={scroller} className="preview-scroll">
         <div
           ref={box}
-          className={'zoom-box' + (fit || !ready ? ' fit' : '')}
-          style={fit || !ready ? undefined : { width: size.w * zoom, height: size.h * zoom }}
+          className={'zoom-box' + (scaled ? '' : ' fit')}
+          style={scaled ? { width: paperW * scale, height: size.h * scale } : undefined}
         >
           <div
             ref={paper}
-            className={'paper' + (landscape ? ' landscape' : '') + (fit || !ready ? '' : ' zoomed')}
+            className={'paper' + (landscape ? ' landscape' : '') + (scaled ? ' zoomed' : '')}
             // the page margin, as a share of the page's width, so the screen shows the margin it prints with
-            style={{ ...marginVars(doc.page), ...(fit || !ready ? {} : { width: size.w, transform: `scale(${zoom})` }) } as CSSProperties}
+            style={{ ...marginVars(doc.page), ...(scaled ? { width: paperW, transform: `scale(${scale})`, ...(zoomable ? { minHeight: mm.height * PX_PER_MM } : {}) } : {}) } as CSSProperties}
           >
             <div
               ref={sheet}

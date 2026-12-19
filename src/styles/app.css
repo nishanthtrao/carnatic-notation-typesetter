@@ -747,7 +747,7 @@ select optgroup {
   .zoom-pill { display: none !important; }
   .zoom-box { display: contents !important; }
   .paper.zoomed { transform: none !important; width: auto !important; }
-  .paper { box-shadow: none; padding: 0; max-width: none; min-height: 0; border-radius: 0; color-scheme: light; }
+  .paper { box-shadow: none; padding: 0; max-width: none; min-height: 0 !important; border-radius: 0; color-scheme: light; }
   .paper > .cm-sheet { padding: 0; } /* the printer's page has the margin (@page) */
   .cm-staff[data-line] { cursor: default; }
 }
