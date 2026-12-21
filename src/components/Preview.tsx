@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { flushSync } from 'react-dom';
 import { marginShare, pageMm, render, type NotationDoc, type RenderHandle } from '../engine';
 import { store } from '../lib/storage';
 import { Icon } from './Icons';
@@ -132,23 +133,50 @@ export function Preview({ doc, onJumpToLine, landscape, zoomable, followLine = n
     };
   }, []);
 
-  // the page's width when it fits (the pane, up to the page's largest width) and its height
+  // The page's width when it fits (the pane, up to the page's largest width) and its height.
+  // The page is drawn from this, so it must never be left at an old size: a phone turned on
+  // its side would keep the page it had (smaller, and to the left). It is measured when the
+  // pane or page changes size, committed before the next paint, and measured again after
+  // the window's own resize and rotation events and a moment later, because phone browsers
+  // can report the new size late.
   useEffect(() => {
     const sc = scroller.current;
     const pp = paper.current;
-    if (!sc || !pp || typeof ResizeObserver !== 'function') return;
-    const measure = () => {
+    if (!sc || !pp) return;
+    const run = (sync: boolean) => {
       const cs = getComputedStyle(sc);
       const avail = sc.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
       const most = landscape ? FIT_MAX.landscape : FIT_MAX.portrait;
       const w = Math.max(200, Math.floor(Math.min(avail, most)));
       const h = pp.offsetHeight;
-      setSize((s) => (s.w === w && s.h === h ? s : { w, h }));
+      const apply = () => setSize((s) => (s.w === w && s.h === h ? s : { w, h }));
+      if (sync) flushSync(apply); // not from inside React's own effect, which cannot flush
+      else apply();
     };
-    const ro = new ResizeObserver(measure);
-    ro.observe(sc);
-    ro.observe(pp);
-    return () => ro.disconnect();
+    const measure = () => run(true);
+    run(false);
+    const timers: number[] = [];
+    const again = () => {
+      for (const t of timers.splice(0)) clearTimeout(t);
+      timers.push(window.setTimeout(measure, 120), window.setTimeout(measure, 500));
+    };
+    const turned = () => {
+      measure();
+      again();
+    };
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
+    ro?.observe(sc);
+    ro?.observe(pp);
+    window.addEventListener('resize', turned);
+    window.addEventListener('orientationchange', turned);
+    window.visualViewport?.addEventListener('resize', turned);
+    return () => {
+      ro?.disconnect();
+      for (const t of timers) clearTimeout(t);
+      window.removeEventListener('resize', turned);
+      window.removeEventListener('orientationchange', turned);
+      window.visualViewport?.removeEventListener('resize', turned);
+    };
   }, [landscape]);
 
   const anchorAt = (clientX: number, clientY: number): Anchor | null => {
