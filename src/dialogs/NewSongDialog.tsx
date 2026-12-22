@@ -1,13 +1,15 @@
 import { useState } from 'react';
 import { Modal } from '../components/Modal';
 import { parseTala, isTalaError } from '../engine';
+import { scaleOf } from '../lib/raga-scale';
 import { LANG_OPTIONS, LAYOUT_OPTIONS, talaOptions } from '../lib/directives';
 import { Check, Field, Select } from './common';
 
 /** Asks for the song details and returns the starting directives. */
 export function NewSongDialog({ open, onClose, onCreate }: { open: boolean; onClose: () => void; onCreate: (text: string, cursorLine: number) => void }) {
-  const [v, setV] = useState({ name: '', raga: '', tala: 'Adi', comp: '', layout: 'krithi', lang: 'English', smart: true });
+  const [v, setV] = useState({ name: '', raga: '', tala: 'Adi', comp: '', layout: 'krithi', lang: 'English', smart: true, scale: true });
   const set = (k: keyof typeof v) => (x: string | boolean) => setV((o) => ({ ...o, [k]: x }));
+  const raga = scaleOf(v.raga);
   const create = () => {
     const name = v.name.trim() || 'Untitled';
     const t = parseTala(v.tala);
@@ -19,7 +21,9 @@ export function NewSongDialog({ open, onClose, onCreate }: { open: boolean; onCl
     lines.push('Tala: ' + v.tala);
     if (v.lang !== 'English') lines.push('Language: ' + v.lang);
     if (v.smart) lines.push('SmartLyricMode');
-    lines.push('Heading: "' + q(parts.join(' - ')) + '",bold,center,14', 'Heading: ""', 'Heading: "pallavi:",bold,left,12', 'S: ', 'L: ');
+    lines.push('Heading: "' + q(parts.join(' - ')) + '",bold,center,14');
+    if (raga && v.scale) lines.push('Arohana: ' + raga.aro, 'Avarohana: ' + raga.ava);
+    lines.push('Heading: ""', 'Heading: "pallavi:",bold,left,12', 'S: ', 'L: ');
     onCreate(lines.join('\n') + '\n', lines.length - 1);
   };
   return (
@@ -57,6 +61,9 @@ export function NewSongDialog({ open, onClose, onCreate }: { open: boolean; onCl
         <div className="checks">
           <Check checked={v.smart} onChange={set('smart')}>
             Smart lyric mode (no <code>_</code> needed for pauses)
+          </Check>
+          <Check checked={v.scale} onChange={set('scale')}>
+            Add the raga’s arohana and avarohana{v.raga.trim() && !raga ? ' (this raga isn’t in the list)' : ''}
           </Check>
         </div>
       </div>

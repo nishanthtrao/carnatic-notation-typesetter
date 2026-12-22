@@ -14,7 +14,7 @@ export interface MelaInfo {
   parentTyped: string;
 }
 
-type Row = { name: string; typed: string; mela: number; melakarta: boolean; hindustani: boolean; rank: number };
+type Row = { name: string; typed: string; aro: string; ava: string; mela: number; melakarta: boolean; hindustani: boolean; rank: number };
 let byTyped: Map<string, Row[]> | null = null;
 let byName: Map<string, Row[]> | null = null;
 let byTypedPlain: Map<string, Row[]> | null = null;
@@ -41,8 +41,8 @@ function build() {
   byKey = new Map();
   melas = new Map();
   const popular = new Map(POPULAR.map((n, i) => [n, i]));
-  for (const [name, typed, , , mela, kind] of RAGAS) {
-    const row: Row = { name, typed, mela, melakarta: kind === 1, hindustani: kind === 2, rank: popular.get(name) ?? 1000 };
+  for (const [name, typed, aro, ava, mela, kind] of RAGAS) {
+    const row: Row = { name, typed, aro, ava, mela, melakarta: kind === 1, hindustani: kind === 2, rank: popular.get(name) ?? 1000 };
     add(byTyped, typed, row);
     add(byName, plain(name), row);
     add(byTypedPlain, plain(typed), row);
@@ -66,6 +66,19 @@ function findRow(ragaName: string): Row | null {
   const name = ragaName.trim();
   const k = plain(name);
   return best(byTyped!.get(name)) ?? best(byName!.get(k)) ?? best(byTypedPlain!.get(k)) ?? best(byKey!.get(loose(ragaKey(name))));
+}
+
+export interface RagaScale {
+  /** the raga's name as written, with diacritics */
+  name: string;
+  aro: string;
+  ava: string;
+}
+
+/** The raga's arohana and avarohana from the raga list, or null when it isn't there. */
+export function ragaScale(ragaName: string): RagaScale | null {
+  const row = findRow(ragaName);
+  return row && { name: row.name, aro: row.aro, ava: row.ava };
 }
 
 /** The raga's melakarta (or that it is one), or null when it isn't a known Carnatic raga. */
