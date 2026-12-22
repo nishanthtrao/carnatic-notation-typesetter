@@ -6,6 +6,7 @@ import { splitRagaNames } from '../engine/ragaNames';
 const LANG_WORD: Record<string, string> = { english: 'English', kannada: 'Kannada', telugu: 'Telugu', tamil: 'Tamil', malayalam: 'Malayalam', devanagari: 'Sanskrit' };
 import { RagaPicker } from './RagaPicker';
 import type { Raga } from '../lib/ragas';
+import { isScaleOf, scaleOf } from '../lib/raga-scale';
 import { Modal } from '../components/Modal';
 import { FONT_STYLES, normaliseLang, parse, parseTala, parseFontStyle, parseGati, parseHeading, parseMargin, parseMargins, writeMargins, DEFAULT_MARGIN, render, styleFamilies, swaraSample, SWARA_RE, transliterate, type FontStyle, type Lang } from '../engine';
 import { Icon } from '../components/Icons';
@@ -152,7 +153,7 @@ export function AssistDialog({ mode, onClose, onApply, onChooseForm, currentLine
     <Untouched key={mode.name + mode.value} existing={!!mode.value.trim()} onClose={onClose}>
       {(apply) =>
         mode.name === 'Scale' ? (
-          <ScaleForm value={mode.value} line={mode.line ?? mode.value} context={mode.context || ''} onClose={onClose} onApply={(t) => apply(() => onApply(t, false))} />
+          <ScaleForm value={mode.value} line={mode.line ?? mode.value} context={mode.context || ''} onClose={onClose} onApply={(t, filledIn) => (filledIn ? onApply(t, false) : apply(() => onApply(t, false)))} />
         ) : (
           <DirectiveForm name={mode.name} value={mode.value} onClose={onClose} onApply={(t) => apply(() => onApply(t, false))} />
         )
@@ -1059,15 +1060,21 @@ function ScalePreview({ text }: { text: string }) {
   return <div ref={el} className="scale-preview" aria-label="Preview" />;
 }
 
-function ScaleForm({ value, line, context, onClose, onApply }: { value: string; line: string; context: string; onClose: () => void; onApply: (t: string) => void }) {
+/** onApply's second argument: the scale was filled in for them, so OK counts even if they touched nothing. */
+function ScaleForm({ value, line, context, onClose, onApply }: { value: string; line: string; context: string; onClose: () => void; onApply: (t: string, filledIn: boolean) => void }) {
   const lines = value.split('\n');
   const find = (re: RegExp) => (lines.find((l) => re.test(l)) || '').replace(/^[^:]*:\s*/, '').trim();
   // the raga's name; names given for other languages (", Kannada nATakuriMji") are kept as they are
   const ragaLine = find(/^\s*raga(m)?\s*:/i);
   const ragaExtras = Object.entries(splitRagaNames(ragaLine).names).map(([l, n]) => ', ' + LANG_WORD[l] + ' ' + n).join('');
   const [raga, setRaga] = useState(splitRagaNames(ragaLine).name);
-  const [aro, setAro] = useState(find(/^\s*arohana(m)?\s*:/i));
-  const [ava, setAva] = useState(find(/^\s*avarohana(m)?\s*:/i));
+  const givenAro = find(/^\s*arohana(m)?\s*:/i);
+  const givenAva = find(/^\s*avarohana(m)?\s*:/i);
+  // a raga with no scale yet starts with the one in the raga list
+  const [filled, setFilled] = useState(() => (givenAro || givenAva ? null : scaleOf(raga)));
+  const [aro, setAro] = useState(givenAro || (filled?.aro ?? ''));
+  const [ava, setAva] = useState(givenAva || (filled?.ava ?? ''));
+  const scaleFor = useRef(scaleOf(raga)); // the raga the name field last meant
   const [target, setTarget] = useState<'aro' | 'ava'>(/^\s*avarohana/i.test(line) ? 'ava' : 'aro');
   const [octave, setOctave] = useState<Octave>('middle');
   const aroRef = useRef<HTMLInputElement>(null);
@@ -1094,7 +1101,19 @@ function ScaleForm({ value, line, context, onClose, onApply }: { value: string; 
     setAva(aro.trim().split(/\s+/).filter(Boolean).reverse().join(' '));
     setTarget('ava');
   };
+  /** Another raga's name typed: bring its scale too, unless the scale here is their own. */
+  const nameDone = () => {
+    const was = scaleFor.current;
+    const r = scaleOf(raga);
+    scaleFor.current = r;
+    if (!r || r.name === was?.name || !((!aro.trim() && !ava.trim()) || isScaleOf(was, aro, ava))) return;
+    setFilled(r);
+    setAro(r.aro);
+    setAva(r.ava);
+  };
   const choosePreset = (r: Raga) => {
+    scaleFor.current = scaleOf(r.typed);
+    setFilled(null); // the search box says it itself
     setRaga(r.typed);
     setAro(r.aro);
     setAva(r.ava);
@@ -1109,7 +1128,7 @@ function ScaleForm({ value, line, context, onClose, onApply }: { value: string; 
       footer={
         <>
           <button type="button" onClick={onClose}>Cancel</button>
-          <button type="button" className="primary" disabled={!ok} onClick={() => ok && onApply(output)}>OK</button>
+          <button type="button" className="primary" disabled={!ok} onClick={() => ok && onApply(output, !!filled)}>OK</button>
         </>
       }
     >
@@ -1118,7 +1137,10 @@ function ScaleForm({ value, line, context, onClose, onApply }: { value: string; 
           <RagaPicker onPick={choosePreset} />
         </Field>
         <Field id="a-sc-raga" label="Raga name">
-          <input id="a-sc-raga" type="text" value={raga} placeholder="optional, e.g. kAnaDa" onChange={(e) => setRaga(e.target.value)} />
+          <div className="raga-field">
+            <input id="a-sc-raga" type="text" value={raga} placeholder="optional, e.g. kAnaDa" onChange={(e) => setRaga(e.target.value)} onBlur={nameDone} />
+            {filled && <p className="hint raga-note">Filled in from {filled.name}. Schools differ on some ragas: change the scale below if yours is different.</p>}
+          </div>
         </Field>
         <Field id="a-sc-aro" label="Ārōhaṇam">
           <input

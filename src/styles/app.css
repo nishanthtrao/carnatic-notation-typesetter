@@ -712,7 +712,8 @@ select optgroup {
   pointer-events: none;
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
-.toast { display: flex; align-items: center; gap: 12px; max-width: min(92vw, 560px); }
+/* max-content: placed from the middle of the window, it would otherwise get only half of it */
+.toast { display: flex; align-items: center; gap: 12px; width: max-content; max-width: min(92vw, 560px); }
 .toast.has-action.show { pointer-events: auto; }
 .toast-action {
   flex: none;
@@ -1311,6 +1312,9 @@ select optgroup {
 .raga-note {
   margin: 0;
 }
+.raga-field { min-width: 0; }
+.raga-field input { width: 100%; }
+.raga-field .raga-note { margin-top: 6px; }
 
 /* Assist: Orientation, with a small sketch of the page and its margins */
 .orient-form { display: flex; gap: 18px; align-items: flex-start; }
