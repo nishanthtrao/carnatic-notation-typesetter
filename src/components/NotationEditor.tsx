@@ -308,6 +308,7 @@ export const NotationEditor = forwardRef<EditorHandle, Props>(function NotationE
 
   const replaceRange = (start: number, end: number, text: string) => {
     const el = ta.current!;
+    if (start === 0 && end === el.value.length) entered.current = null; // another song: nothing in it has been typed yet
     el.focus();
     el.setSelectionRange(start, end);
     // execCommand keeps the browser's undo history; fall back if unsupported

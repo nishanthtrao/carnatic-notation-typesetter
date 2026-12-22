@@ -11,7 +11,7 @@ import { ragaSpellings, splitRagaNames } from '../engine/ragaNames';
 const RAGA = /^\s*ragam?\s*:(.*)$/i;
 const NOTES = /^\s*[SL]\s*:/i;
 /** 1: the comment mark, 2: up to the value, 3: "av" for the avarohana, 4: the value */
-const SCALE = /^(\s*#\s*)?((?:\s*)(av)?arohanam?\s*:\s*)(.*)$/i;
+const SCALE = /^(\s*(?:#|%|\/\/)\s*)?((?:\s*)(av)?arohanam?\s*:\s*)(.*)$/i;
 
 /** The scale of a raga by any of its names; null when it isn't in the list. */
 export function scaleOf(name: string): RagaScale | null {
@@ -36,20 +36,9 @@ export type ScaleEdit =
   /** the raga is not in the list, and the scale under it is still the previous raga's */
   | { kind: 'unknown'; raga: string };
 
-/**
- * What to do about the scale once line `index` has changed from `before` to what it is now:
- * the edit to make, or null for nothing.
- */
-export function scaleEdit(text: string, index: number, before: string): ScaleEdit | null {
-  const lines = text.split('\n');
-  const line = lines[index] ?? '';
-  const name = ragaOnLine(line);
-  if (!name || line === before) return null;
-  const raga = scaleOf(name);
-  const was = scaleOf(ragaOnLine(before) ?? '');
-  if (raga && was && raga.name === was.name) return null; // only spelled differently
-
-  // this raga's scale lines: below it, up to the notes or the next raga, or just above it
+/** Where the scale of the raga on line `index` is written: line numbers, or -1. */
+function scaleLines(lines: string[], index: number): { aro: number; ava: number; commented: boolean } {
+  // below it, up to the notes or the next raga, or just above it
   let aro = -1;
   let ava = -1;
   let commented = false;
@@ -67,6 +56,27 @@ export function scaleEdit(text: string, index: number, before: string): ScaleEdi
     while (i >= 0 && SCALE.test(lines[i])) i--;
     if (i < 0 || !RAGA.test(lines[i])) for (let k = i + 1; k < index; k++) look(k); // not an earlier raga's
   }
+  return { aro, ava, commented };
+}
+const hasScale = (text: string, index: number) => {
+  const s = scaleLines(text.split('\n'), index);
+  return s.aro >= 0 || s.ava >= 0 || s.commented;
+};
+
+/**
+ * What to do about the scale once line `index` has changed from `before` to what it is now:
+ * the edit to make, or null for nothing.
+ */
+export function scaleEdit(text: string, index: number, before: string): ScaleEdit | null {
+  const lines = text.split('\n');
+  const line = lines[index] ?? '';
+  const name = ragaOnLine(line);
+  if (!name || line === before) return null;
+  const raga = scaleOf(name);
+  const was = scaleOf(ragaOnLine(before) ?? '');
+  if (raga && was && raga.name === was.name) return null; // only spelled differently
+
+  const { aro, ava, commented } = scaleLines(lines, index);
   const offset = (i: number) => lines.slice(0, i).reduce((n, l) => n + l.length + 1, 0);
 
   if (aro < 0 && ava < 0) {
@@ -85,4 +95,53 @@ export function scaleEdit(text: string, index: number, before: string): ScaleEdi
   block[aro - first] = lines[aro].match(SCALE)![2] + raga.aro;
   block[ava - first] = lines[ava].match(SCALE)![2] + raga.ava;
   return { kind: 'changed', raga: raga.name, start: offset(first), end: offset(last) + lines[last].length, text: block.join('\n') };
+}
+
+/** Scales written into a scanned song: which raga each is for, and the lines that were added. */
+export interface FilledScale {
+  raga: string;
+  text: string;
+}
+
+export interface ScalesFilled {
+  text: string;
+  filled: FilledScale[];
+  /** ragas whose added scale was edited or deleted */
+  declined: string[];
+  /** ragas without a scale that aren't in the list */
+  unknown: string[];
+}
+
+/** Take the added scales out again, where they are still as they were added. */
+export function withoutScales(text: string, filled: FilledScale[]): string {
+  return filled.reduce((t, f) => t.replace(f.text, () => ''), text);
+}
+
+/**
+ * Give every Raga: line without a scale the one in the raga list, for a scanned page that
+ * names only the raga. `before` is what the last call gave, when the text has been corrected
+ * since: a changed raga gets its own scale, and a scale that was edited or deleted stays so.
+ */
+export function fillScales(text: string, before: Pick<ScalesFilled, 'filled' | 'declined'> = { filled: [], declined: [] }): ScalesFilled {
+  const { filled } = before;
+  const declined = [...new Set([...before.declined, ...filled.filter((f) => !text.includes(f.text)).map((f) => f.raga)])];
+  let out = withoutScales(text, filled);
+  const added: FilledScale[] = [];
+  const unknown: string[] = [];
+  // from the last line up, so the lines still to do keep their numbers
+  for (let i = out.split('\n').length - 1; i >= 0; i--) {
+    const name = ragaOnLine(out.split('\n')[i]);
+    if (!name) continue;
+    const raga = scaleOf(name);
+    if (!raga) {
+      if (!hasScale(out, i)) unknown.unshift(name);
+      continue;
+    }
+    if (declined.includes(raga.name)) continue;
+    const e = scaleEdit(out, i, '');
+    if (e?.kind !== 'added') continue;
+    out = out.slice(0, e.start) + e.text + out.slice(e.end);
+    added.unshift({ raga: e.raga, text: e.text });
+  }
+  return { text: out, filled: added, declined, unknown };
 }

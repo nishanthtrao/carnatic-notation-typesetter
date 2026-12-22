@@ -4,6 +4,7 @@ import { Icon } from '../components/Icons';
 import { Preview } from '../components/Preview';
 import { parse } from '../engine';
 import { checkReply, recognizeNotation, reviewWarnings, RecognitionError, type RecognitionResult } from '../recognition/recognize';
+import { fillScales, withoutScales, type ScalesFilled } from '../lib/raga-scale';
 import { prepareImage } from '../recognition/image';
 import { isPdf, pdfPages } from '../recognition/pdf';
 import { chatAppPrompt, chatRepairPrompt, type RecognitionHints } from '../recognition/prompt';
@@ -83,6 +84,13 @@ export function PhotoImportDialog({ open, onClose, onOpenSettings, settingsVersi
   const [keys, setKeys] = useState<ApiKeys>({});
   const [settings, setSettings] = useState<RecognitionSettings>(() => loadSettings());
   const [text, setText] = useState('');
+  // arohanas and avarohanas added from the raga list, for ragas the page names without a scale
+  const [scales, setScales] = useState<ScalesFilled>(() => fillScales(''));
+  const showReading = (t: string, before?: ScalesFilled) => {
+    const r = fillScales(t, before);
+    setText(r.text);
+    setScales(r);
+  };
   const [reply, setReply] = useState('');
   const [copied, setCopied] = useState<'' | 'prompt' | 'fix' | 'failed'>('');
   const [now, setNow] = useState(Date.now());
@@ -222,7 +230,7 @@ export function PhotoImportDialog({ open, onClose, onOpenSettings, settingsVersi
         signal: ctrl.signal,
         onStage: (stage) => setStep((s) => (s.kind === 'reading' ? { ...s, stage } : s)),
       });
-      setText(result.notation);
+      showReading(result.notation);
       setStep({ kind: 'review', result });
     } catch (e) {
       if ((e as Error).name === 'AbortError') {
@@ -271,14 +279,22 @@ export function PhotoImportDialog({ open, onClose, onOpenSettings, settingsVersi
       return;
     }
     setError('');
-    setText(result.notation);
+    showReading(result.notation);
     setStep({ kind: 'review', result, viaChat: true });
   };
   const askForFixes = async () => {
-    const ok = await copyText(chatRepairPrompt(warnings.slice(0, 30).map((w) => 'line ' + w.line + ': ' + w.message)));
+    // the line numbers of the app's own reply, which doesn't have the scales added here
+    const own = withoutScales(text, scales.filled);
+    const ok = await copyText(chatRepairPrompt(reviewWarnings(own).slice(0, 30).map((w) => 'line ' + w.line + ': ' + w.message)));
     setCopied(ok ? 'fix' : 'failed');
     setReply('');
     setStep({ kind: 'chat', followUp: true });
+  };
+
+  /** Use the text as it stands (a tap on a button may not have left the text box first). */
+  const use = (mode: 'insert' | 'replace') => {
+    onUse(fillScales(text, scales).text, mode);
+    close();
   };
 
   // ---- review ------------------------------------------------------------------
@@ -293,8 +309,8 @@ export function PhotoImportDialog({ open, onClose, onOpenSettings, settingsVersi
         footer={
           <>
             <button type="button" onClick={() => setStep(step.viaChat ? { kind: 'chat' } : { kind: 'pick' })}>Back</button>
-            <button type="button" onClick={() => { onUse(text, 'insert'); close(); }}>Insert at cursor</button>
-            <button type="button" className="primary" onClick={() => { onUse(text, 'replace'); close(); }}>Replace all</button>
+            <button type="button" onClick={() => use('insert')}>Insert at cursor</button>
+            <button type="button" className="primary" onClick={() => use('replace')}>Replace all</button>
           </>
         }
       >
@@ -302,6 +318,16 @@ export function PhotoImportDialog({ open, onClose, onOpenSettings, settingsVersi
           Compare with your page and fix anything that's wrong. Dots above/below swaras and speed lines are the easiest to misread.
           {r.repaired && ' A few problems were corrected automatically.'}
         </p>
+        {scales.filled.length > 0 && (
+          <p className="hint">
+            <b>Added from the raga list:</b> the arohana and avarohana of {scales.filled.map((f) => f.raga).join(', ')}. They aren’t on your page, and schools differ on some ragas, so check them or delete the lines.
+          </p>
+        )}
+        {scales.unknown.length > 0 && (
+          <p className="hint">
+            {scales.unknown.map((n) => '“' + n + '”').join(', ')} {scales.unknown.length > 1 ? 'aren’t' : 'isn’t'} in the raga list, so no arohana and avarohana were added.
+          </p>
+        )}
         <div className="review-grid">
           <div className="review-pages">
             {pages.map((p) => (
@@ -309,7 +335,7 @@ export function PhotoImportDialog({ open, onClose, onOpenSettings, settingsVersi
             ))}
           </div>
           <div className="review-work">
-            <textarea className="mono-box review-text" value={text} onChange={(e) => setText(e.target.value)} spellCheck={false} wrap="off" aria-label="Recognised notation" />
+            <textarea className="mono-box review-text" value={text} onChange={(e) => setText(e.target.value)} onBlur={() => showReading(text, scales) /* a corrected raga gets its own scale */} spellCheck={false} wrap="off" aria-label="Recognised notation" />
             <div className="review-preview">
               <Preview doc={doc} />
             </div>

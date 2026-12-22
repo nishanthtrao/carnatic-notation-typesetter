@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { RAGAS } from '../src/lib/ragaData';
 import { parse } from '../src/engine';
-import { scaleEdit, scaleOf } from '../src/lib/raga-scale';
+import { fillScales, scaleEdit, scaleOf, withoutScales } from '../src/lib/raga-scale';
 
 /** The text after line `index` was changed from `before`. */
 const after = (text: string, index: number, before = '') => {
@@ -57,5 +57,38 @@ describe("a Raga line's arohana and avarohana", () => {
     expect(after(t, 4)).toBe('Raga: mAyAmALavagauLa\n' + MAYA + '\nS: s r g m\nRaga: mOhanam\n' + MOHANA + '\nS: s r g p');
     // directly under the first raga's scale
     expect(after('Raga: mAyAmALavagauLa\n' + MAYA + '\nRaga: mOhanam', 3)).toBe('Raga: mAyAmALavagauLa\n' + MAYA + '\nRaga: mOhanam\n' + MOHANA);
+  });
+});
+
+describe('a scanned page that names only the raga', () => {
+  const SCAN = 'Language: Kannada\n# ── Title and song details ──\nHeading: "x",bold,center,18\nRaga: mOhanam\nComposer: tyAgarAja\n\nS: s r g p';
+  test('gets the scale, and says which was added', () => {
+    const r = fillScales(SCAN);
+    expect(r.text).toBe(SCAN.replace('Raga: mOhanam', 'Raga: mOhanam\n' + MOHANA));
+    expect(r.filled.map((f) => f.raga)).toEqual(['Mōhanam']);
+    expect(r.unknown).toEqual([]);
+    expect(withoutScales(r.text, r.filled)).toBe(SCAN); // what the AI app wrote, for its line numbers
+  });
+  test("a scale on the page is kept as it is, and an unknown raga is named", () => {
+    const own = "Raga: mOhanam\nArohana: s r g p\nAvarohana: p g r s\nS: s";
+    expect(fillScales(own)).toMatchObject({ text: own, filled: [], unknown: [] });
+    expect(fillScales('Raga: xyzzy\nS: s')).toMatchObject({ text: 'Raga: xyzzy\nS: s', filled: [], unknown: ['xyzzy'] });
+    expect(fillScales('Raga: xyzzy\nArohana: s r\nS: s').unknown).toEqual([]);
+    expect(fillScales('S: s r g').text).toBe('S: s r g');
+  });
+  test('correcting the raga changes the added scale; edited or deleted ones stay so', () => {
+    const r = fillScales(SCAN);
+    const fixed = fillScales(r.text.replace('mOhanam', 'mAyAmALavagauLa'), r);
+    expect(fixed.text).toBe(SCAN.replace('Raga: mOhanam', 'Raga: mAyAmALavagauLa\n' + MAYA));
+    const edited = r.text.replace('g3 p d2', 'g3 m1 p d2');
+    expect(fillScales(edited, r)).toMatchObject({ text: edited, filled: [] });
+    expect(fillScales(SCAN, r)).toMatchObject({ text: SCAN, filled: [] });
+    expect(fillScales(SCAN, fillScales(SCAN, r)).text).toBe(SCAN); // and does not come back later
+    expect(fillScales(r.text, r)).toEqual(r); // nothing changed
+  });
+  test('every raga of a ragamalika', () => {
+    const r = fillScales('Raga: mOhanam\nS: s r g\nRaga: mAyAmALavagauLa\nS: s r');
+    expect(r.text).toBe('Raga: mOhanam\n' + MOHANA + '\nS: s r g\nRaga: mAyAmALavagauLa\n' + MAYA + '\nS: s r');
+    expect(r.filled.length).toBe(2);
   });
 });

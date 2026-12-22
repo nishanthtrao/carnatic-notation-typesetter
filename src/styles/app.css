@@ -657,7 +657,7 @@ select optgroup {
 .reading { text-align: center; padding: 22px 0 8px; }
 .spinner { width: 30px; height: 30px; margin: 0 auto 12px; border-radius: 50%; border: 3px solid var(--fill-2); border-top-color: var(--accent); animation: spin 0.9s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
-.review-grid { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 14px; }
+.review-grid { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 14px; margin-top: 12px; }
 .review-pages { display: flex; flex-direction: column; gap: 8px; max-height: 60vh; overflow: auto; background: var(--canvas); border-radius: var(--radius); padding: 8px; }
 .review-pages img { width: 100%; border-radius: 4px; }
 .review-work { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
