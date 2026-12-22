@@ -167,11 +167,21 @@ export function Tour({ open, onClose, onView }: { open: boolean; onClose: () => 
       });
     });
     const again = () => place();
-    window.addEventListener('resize', again);
+    // a turned phone also changes layout, which comes after the resize event; look again once it has
+    let timers: number[] = [];
+    const resized = () => {
+      place();
+      for (const t of timers) clearTimeout(t);
+      timers = [50, 200, 500].map((ms) => window.setTimeout(place, ms));
+    };
+    window.addEventListener('resize', resized);
+    window.addEventListener('orientationchange', resized);
     window.addEventListener('scroll', again, true);
     return () => {
       cancelAnimationFrame(raf);
-      window.removeEventListener('resize', again);
+      for (const t of timers) clearTimeout(t);
+      window.removeEventListener('resize', resized);
+      window.removeEventListener('orientationchange', resized);
       window.removeEventListener('scroll', again, true);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
