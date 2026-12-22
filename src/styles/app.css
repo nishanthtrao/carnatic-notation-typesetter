@@ -542,7 +542,10 @@ textarea#input::selection { background: var(--accent-soft); }
   .workspace.view-text .preview-pane { display: none; }
   .preview-scroll { padding: 12px 12px 60px; }
   .zoom-pill { opacity: 1; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); }
-  .code { --code-size: 16px; --code-line: 25.6px; } /* 16px stops iOS zooming on focus */
+}
+/* phones either way up, and tablets: iOS zooms the whole page in on a text box smaller than 16px */
+@media (max-width: 760px), (pointer: coarse) {
+  .code { --code-size: 16px; --code-line: 25.6px; }
 }
 
 /* ---- Sheets (dialogs) ------------------------------------------------------- */

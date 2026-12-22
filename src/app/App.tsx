@@ -736,7 +736,7 @@ function Editor({ initial }: { initial: Initial }) {
         {(() => {
           const panes = [
             <section key="preview" className="preview-pane" data-tour="preview" aria-label="Notation preview">
-              <Preview zoomable doc={doc} followLine={editLine} landscape={doc.page.orientation === 'landscape'} onJumpToLine={(n) => { setView('text'); setTimeout(() => editor.current?.goToLine(n), 0); }} />
+              <Preview zoomable shown={view === 'notation'} doc={doc} followLine={editLine} landscape={doc.page.orientation === 'landscape'} onJumpToLine={(n) => { setView('text'); setTimeout(() => editor.current?.goToLine(n), 0); }} />
             </section>,
             <Splitter
               key="split"
