@@ -45,4 +45,13 @@ export function startGlass(root: HTMLElement = document.documentElement): void {
     if (typeof ResizeObserver === 'function') new ResizeObserver(measure).observe(el);
   };
   watch();
+  // and when a phone is turned, in case the browser reports the toolbar's new height late or not at all
+  let late = 0;
+  const turned = () => {
+    measure();
+    clearTimeout(late);
+    late = window.setTimeout(measure, 300);
+  };
+  window.addEventListener('resize', turned);
+  window.addEventListener('orientationchange', turned);
 }
