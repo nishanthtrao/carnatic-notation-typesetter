@@ -11,7 +11,7 @@ import { LABEL_COLOR, LYRIC_COLOR } from '../engine/heading';
 import { Modal } from '../components/Modal';
 import { FONT_STYLES, normaliseLang, parse, parseTala, parseFontStyle, parseGati, parseHeading, parseMargin, parseMargins, writeMargins, DEFAULT_MARGIN, render, styleFamilies, swaraSample, SWARA_RE, transliterate, type FontStyle, type Lang } from '../engine';
 import { Icon } from '../components/Icons';
-import { DIRECTIVE_GROUPS, DIRECTIVES, GROUP_ORDER, LANG_OPTIONS, LAYOUT_OPTIONS, type DirectiveInfo } from '../lib/directives';
+import { DIRECTIVE_GROUPS, directiveNamed, DIRECTIVES, GROUP_ORDER, LANG_OPTIONS, LAYOUT_OPTIONS, type DirectiveInfo } from '../lib/directives';
 import { Check, Chevron, Field, Select, onRadioKeys } from './common';
 
 export type AssistMode =
@@ -23,10 +23,10 @@ const PREFS = ['SwaraPrefs', 'LyricPrefs', 'HeadingPrefs', 'GamakaPrefs', 'Label
 type PrefsName = (typeof PREFS)[number];
 export type FormName =
   | 'Tala' | 'Gati' | 'Layout' | 'DefaultSpeed' | 'Language' | 'LanguageFont' | 'Heading' | 'Section' | 'Text'
-  | 'SpeedMarks' | 'PhraseEnds' | 'Title' | 'Orientation' | 'Spacing' | 'Grouping' | 'JoinCommas' | 'AvartanamsPerLine' | 'SongInfo' | 'SongBreak' | 'LyricGap' | 'Scale' | PrefsName;
+  | 'SpeedMarks' | 'PhraseEnds' | 'Title' | 'Orientation' | 'Spacing' | 'Grouping' | 'StandardizeNotation' | 'AvartanamsPerLine' | 'SongInfo' | 'SongBreak' | 'LyricGap' | 'Scale' | PrefsName;
 export const FORM_NAMES: FormName[] = [
   'Tala', 'Gati', 'Layout', 'DefaultSpeed', 'Language', 'LanguageFont', 'Heading', 'Section', 'Text',
-  'SpeedMarks', 'PhraseEnds', 'Title', 'Orientation', 'Spacing', 'Grouping', 'JoinCommas', 'AvartanamsPerLine', 'SongInfo', 'SongBreak', 'LyricGap', 'Scale', ...PREFS,
+  'SpeedMarks', 'PhraseEnds', 'Title', 'Orientation', 'Spacing', 'Grouping', 'StandardizeNotation', 'AvartanamsPerLine', 'SongInfo', 'SongBreak', 'LyricGap', 'Scale', ...PREFS,
 ];
 
 /** Raga, Arohana and Avarohana lines are edited together in the Scale form. */
@@ -42,7 +42,7 @@ export function formFor(name: string): FormName | null {
 export function assistModeFor(line: string): AssistMode {
   if (SCALE_LINE.test(line)) return { kind: 'form', name: 'Scale', value: line };
   const m = line.match(/^\s*([A-Za-z]+)\s*(?::\s*(.*))?$/);
-  const name = m ? DIRECTIVES.find((d) => d.name.toLowerCase() === m[1].toLowerCase())?.name : undefined;
+  const name = m ? directiveNamed(m[1])?.name : undefined;
   if (name && (FORM_NAMES as string[]).includes(name)) return { kind: 'form', name: name as FormName, value: m![2] ?? '' };
   if (name === 'S' || name === 'L') return { kind: 'help', which: name };
   return { kind: 'pick' };
@@ -233,11 +233,11 @@ function DirectiveForm({ name, value, onClose, onApply }: { name: FormName; valu
         hint="In capu talas the beats inside an avartanam are set apart by a gap, and in the gitam and varnam layouts every akshara is. Off removes those gaps, so only the bars divide the line. Applies from the next swara line." onClose={onClose} onApply={onApply} footer={footer} />
     );
   }
-  if (name === 'JoinCommas') {
+  if (name === 'StandardizeNotation') {
     return (
-      <SimpleForm title="Join commas" label="Commas after a swara" prefix="JoinCommas: " initial={/^(off|no)$/i.test(value.trim()) ? 'Off' : 'On'}
-        options={[['On', 'On — drawn as long swaras and semicolons'], ['Off', 'Off — drawn as typed (default)']]}
-        hint="The first comma after a short swara makes it long, and the rest are joined in pairs: s , , becomes sA , and s , , , becomes sA ;. In English the swara stays short: s , ;. Nothing is joined across an anga’s end, and your text is not changed. Applies from the next swara line." onClose={onClose} onApply={onApply} footer={footer} />
+      <SimpleForm title="Standardize notation" label="Notation" prefix="StandardizeNotation: " initial={/^(off|no)$/i.test(value.trim()) ? 'Off' : 'On'}
+        options={[['On', 'On — follows standard conventions'], ['Off', 'Off — drawn as typed (default)']]}
+        hint="Draws the notation by standard conventions. This covers how held swaras and pauses are written; the manual has the details. Your text is not changed. Applies from the next swara line." onClose={onClose} onApply={onApply} footer={footer} />
     );
   }
   if (name === 'Spacing') {
