@@ -158,6 +158,8 @@ export interface StaffBlock {
   spacing: number;
   /** Grouping: Off — no gap between the beats (capu talas) or aksharas (gitam, varnam) inside a bar */
   grouping: boolean;
+  /** JoinCommas: On — two commas in a row are drawn as a ; unless an anga ends between them */
+  joinCommas: boolean;
   perRow: number | null;
   speedMarks: 'above' | 'below';
   phraseEnds: PhraseEnds;
