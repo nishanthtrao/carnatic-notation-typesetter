@@ -235,9 +235,9 @@ function DirectiveForm({ name, value, onClose, onApply }: { name: FormName; valu
   }
   if (name === 'StandardizeNotation') {
     return (
-      <SimpleForm title="Standardize notation" label="Commas after a swara" prefix="StandardizeNotation: " initial={/^(off|no)$/i.test(value.trim()) ? 'Off' : 'On'}
-        options={[['On', 'On — drawn as long swaras and semicolons'], ['Off', 'Off — drawn as typed (default)']]}
-        hint="The first comma after a short swara makes it long, and the rest are joined in pairs: s , , becomes sA , and s , , , becomes sA ;. In English the swara stays short: s , ;. Nothing is joined across an anga’s end, and your text is not changed. Applies from the next swara line." onClose={onClose} onApply={onApply} footer={footer} />
+      <SimpleForm title="Standardize notation" label="Notation" prefix="StandardizeNotation: " initial={/^(off|no)$/i.test(value.trim()) ? 'Off' : 'On'}
+        options={[['On', 'On — follows standard conventions'], ['Off', 'Off — drawn as typed (default)']]}
+        hint="Draws the notation by standard conventions. This covers how held swaras and pauses are written; the manual has the details. Your text is not changed. Applies from the next swara line." onClose={onClose} onApply={onApply} footer={footer} />
     );
   }
   if (name === 'Spacing') {

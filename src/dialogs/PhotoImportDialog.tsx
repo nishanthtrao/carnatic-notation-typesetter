@@ -301,7 +301,6 @@ export function PhotoImportDialog({ open, onClose, onOpenSettings, settingsVersi
   if (step.kind === 'review') {
     const r = step.result;
     const joined = /^\s*(StandardizeNotation|JoinCommas)\s*:\s*(on|yes)\s*$/im.test(text) && /^\s*S\s*:.*,/im.test(text);
-    const english = !/^\s*Language\s*:\s*(?!english)\S/im.test(text);
     return (
       <Modal
         title="Check the notation"
@@ -319,7 +318,7 @@ export function PhotoImportDialog({ open, onClose, onOpenSettings, settingsVersi
         <p className="hint" style={{ marginTop: 0 }}>
           Compare with your page and fix anything that's wrong. Dots above/below swaras and speed lines are the easiest to misread.
           {r.repaired && ' A few problems were corrected automatically.'}
-          {joined && <> <code>StandardizeNotation: On</code> draws a swara and its commas shorter here than on your page (<code className="nowrap">s , , ,</code> as <code className="nowrap">{english ? 's , ;' : 'sA ;'}</code>); the text keeps every comma.</>}
+          {joined && <> <code>StandardizeNotation: On</code> draws held swaras and pauses by standard conventions, so they can look different from your page. The text keeps them as they are on the page.</>}
         </p>
         {scales.filled.length > 0 && (
           <p className="hint">

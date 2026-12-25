@@ -29,7 +29,7 @@ const TIPS: Record<string, string> = {
   Layout: 'The usual speed and spacing for the kind of song: krithi, varnam or gitam. Add ,compact or ,fullwidth.',
   Spacing: 'Room between the swaras from here on: Tight, Normal, Wide, or a percentage from 40 to 250.',
   Grouping: 'On leaves small gaps between the beats inside a bar (useful for capu talas, gitams and varnams); Off closes them.',
-  StandardizeNotation: 'On draws the commas after a swara as a dheerga and semicolons: s , , , as sA ; (in English s , ;). Nothing is joined across an anga’s end. Your text is not changed.',
+  StandardizeNotation: 'On draws the notation by standard conventions; Off draws it as typed. Held swaras are written with a dheerga and semicolons: s , , , as sA ; (in English s , ;). Your text is not changed.',
   SongBreak: 'Ends the line, leaves a blank gap and starts the tala cycle again. Add a number for the size of the gap: SongBreak: 40 (pixels; usual 24) or SongBreak: 10mm. At the top, before anything is drawn, the size becomes the usual gap for the whole document.',
   LyricGap: 'Extra space between every swara line and its sahitya, for the whole document: LyricGap: 6 (pixels; 0 is usual, down to -8 for closer). Put it at the top with the other settings.',
   LineBreak: 'Starts a new line here; the tala keeps counting. In the middle of a cycle, the next line finishes it.',

@@ -56,7 +56,7 @@ Write the notation in four parts, in this order, each starting with its comment 
   DefaultSpeed: 1             How many plain swaras (those under no speed line) fill one beat (akshara): one -> 0, two -> 1, four -> 2.
   AvartanamsPerLine: 2        How many tala cycles each written line holds, so the typeset lines break where the page's lines break (1 to 8).
   Grouping: On                The small gaps between the beats of capu talas (and between aksharas in the varnam and gitam layouts). Always On.
-  StandardizeNotation: On     Prints the pauses after a swara as a long swara and ; (s , , , as sA ;, or s , ; in English). Always On. It only changes the printing: still write each pause exactly as the page has it.
+  StandardizeNotation: On     Prints the notation by standard conventions, such as s , , , as sA ; (s , ; in English). Always On. It only changes the printing: still write every swara and pause exactly as the page has it.
   Spacing: Normal             The room between swaras: Normal, or Tight when a written line holds a lot (more than about 32 swaras and pauses), so it fits across the page.
   SpeedMarks: Below           Where the speed lines are drawn: Below, as most books draw them, or Above when the page draws them above the swaras.
   Orientation: Portrait,25.4mm  The printed page: always exactly this line (portrait, with a one-inch margin on every side, like a standard document), whatever the shape of the photo or scan. The user can change it.
