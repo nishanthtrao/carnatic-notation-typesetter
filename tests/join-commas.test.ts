@@ -115,6 +115,32 @@ describe('JoinCommas', () => {
     expect(swaras(ADI + ON + 'S: s r ,- , p d n s')).toEqual(['s r , , p d n s']);
     expect(swaras(ADI + ON + 'S: s r ( , , p d ) n s')).toEqual(['s r ; p d n s']);
   });
+  test("only an anga's end stops it, not a | typed elsewhere", () => {
+    const H = 'Language: Kannada\nTala: Adi2Kalai\nDefaultSpeed: 1\nAvartanamsPerLine: 1\n' + ON;
+    // a line of a ciTTEsvaram, with a | after every four matras: the laghu holds sixteen
+    expect(swaras(H + "S: mA p d | n s' mA' | g' r' s' r' | , sA' n")).toEqual(['ma p d n s ma g r s ri sa n']);
+    expect(swaras(H + 'S: s r g m | p d n s | s n d p | m g r s | , , p')).toEqual(['s r g m p d n s s n d p m g r s ; p']);
+    expect(swaras(H + 'S: s r g m | p d n s | s n d p | m g r , | , , p')).toEqual(['s r g m p d n s s n d p m g ri ; p']);
+  });
+  test('English: s , , , is s , ; wherever it falls', () => {
+    const at = (tala: string, line: string) => swaras('Tala: ' + tala + '\nDefaultSpeed: 1\nAvartanamsPerLine: 1\n' + ON + 'S: ' + line);
+    expect(at('Adi', 'r s , , , p d n')).toEqual(['r s , ; p d n']);
+    // the same in every avartanam, though a cycle is 2½ or 3½ beats
+    expect(new Set(at('KhandaCapu', 's r , , , '.repeat(6)))).toEqual(new Set(['s r , ;']));
+    expect(new Set(at('KhandaCapu', 's , , , r '.repeat(6)))).toEqual(new Set(['s , ; r']));
+    // only an anga's end changes it: Misra Capu's first anga ends after s , ,
+    expect(new Set(at('MisraCapu', 's , , , r g m '.repeat(6)))).toEqual(new Set(['s ; , r g m']));
+    expect(new Set(at('MisraCapu', 'r g m s , , , '.repeat(6)))).toEqual(new Set(['r g m s , ;']));
+    expect(at('Adi', 's , , , , , r')).toEqual(['s , ; ; r']);
+  });
+  test('beat marks over the swaras stay over their own notes', () => {
+    const src = 'Language: Kannada\nTala: Adi,Manual,InlineTalaMarkers\n';
+    const under = (d: string) => {
+      const r = staffs(src + d + 'S: r s , , , g m p d , , , n')[0].rows[0];
+      return r.inline.map((mk) => [mk.kind, mk.t, r.events.find((e) => e.t >= mk.t - 1e-6)?.t]);
+    };
+    expect(under(ON)).toEqual(under(''));
+  });
   test('Tala: Manual: not across a bar as typed', () => {
     expect(swaras('Tala: Manual\n' + ON + 'S: s , , | r , | , g')).toEqual(['s ; r , , g']);
   });

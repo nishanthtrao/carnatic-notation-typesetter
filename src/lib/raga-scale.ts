@@ -65,9 +65,10 @@ const hasScale = (text: string, index: number) => {
 
 /**
  * What to do about the scale once line `index` has changed from `before` to what it is now:
- * the edit to make, or null for nothing.
+ * the edit to make, or null for nothing. `earlier` holds what changed lines said before that,
+ * so a scale left from two ragas ago (a misspelt name in between) is still known to be old.
  */
-export function scaleEdit(text: string, index: number, before: string): ScaleEdit | null {
+export function scaleEdit(text: string, index: number, before: string, earlier: string[] = []): ScaleEdit | null {
   const lines = text.split('\n');
   const line = lines[index] ?? '';
   const name = ragaOnLine(line);
@@ -86,7 +87,8 @@ export function scaleEdit(text: string, index: number, before: string): ScaleEdi
   }
   if (aro < 0 || ava < 0) return null;
   const value = (i: number) => lines[i].match(SCALE)![4];
-  if (!isScaleOf(was, value(aro), value(ava))) return null; // their own scale
+  const old = [before, ...earlier].some((l) => isScaleOf(scaleOf(ragaOnLine(l) ?? ''), value(aro), value(ava)));
+  if (!old) return null; // their own scale
   if (!raga) return { kind: 'unknown', raga: name };
   if (isScaleOf(raga, value(aro), value(ava))) return null;
   const first = Math.min(aro, ava);

@@ -621,6 +621,7 @@ select optgroup {
 .checks.stacked { flex-direction: column; align-items: flex-start; gap: 7px; }
 .checks input[type='checkbox'] { accent-color: var(--accent); width: 15px; height: 15px; }
 .hint { color: var(--label-2); font-size: 12.5px; margin: 10px 0 0; }
+.nowrap { white-space: nowrap; }
 .hint code, .dlg code { font: 12px var(--mono); background: var(--fill); padding: 1px 4px; border-radius: 4px; }
 .key-row { display: flex; gap: 6px; }
 .key-row input, .key-row select { flex: 1; min-width: 0; }

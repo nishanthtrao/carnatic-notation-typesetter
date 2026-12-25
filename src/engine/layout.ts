@@ -185,16 +185,24 @@ export function splitAcrossBars(seg: Segment): void {
   seg.events = out;
 }
 
-/** Times a pause must not be joined across: every anga's end (drawn or not), line starts, labels and typed bars. */
+/**
+ * Times a note or pause must not be joined across: every anga's end (drawn or not), line
+ * starts, labels, and the beats when their marks are shown over the swaras, so each mark stays
+ * over its own note. The tala decides: a | typed where it has no anga's end is for the reader
+ * of the text only, except in Tala: Manual, where the typed bars are the bars.
+ */
 function joinStops(seg: Segment, bounds: number[]): number[] {
-  const out = [...bounds, ...seg.labels.map((l) => l.t)];
+  const out = [...bounds, ...seg.markers.map((mk) => mk.t), ...seg.labels.map((l) => l.t)];
   const tala = seg.tala;
   if (tala?.segments && tala.beats > 0) {
     for (let a = 0; a * tala.beats < seg.time - EPS; a++) {
       let acc = 0;
-      for (const sgm of tala.segments) out.push(a * tala.beats + (acc += sgm));
+      for (const sgm of tala.segments) {
+        if (tala.inlineMarkers) for (let k = 1; k < sgm - EPS; k++) out.push(a * tala.beats + acc + k);
+        out.push(a * tala.beats + (acc += sgm));
+      }
     }
-  } else out.push(...seg.markers.map((mk) => mk.t));
+  }
   return uniqSorted(out);
 }
 
@@ -202,12 +210,13 @@ const HELD = /^[.\-–—]?$/; // a lyric entry that only holds the syllable bef
 
 /**
  * JoinCommas: On. Two commas in a row are drawn as one ; and the dots or dashes under
- * them as one. It runs after splitAcrossBars, and commas on two sides of an anga's end
- * stay apart, so a pause is never carried across it. A comma with a syllable of its own,
+ * them as one. It runs after splitAcrossBars, and nothing is joined across an anga's end,
+ * so r | , stays r | , there. A comma with a syllable of its own,
  * after a phrase end or at another speed is left as it is.
  *
  * Except in English, the first comma after a short swara makes it dhirgha, and only the
  * commas after it are paired: s , is sA; s , , is sA ,; s , , , is sA ;; s , , , , is sA ; ,.
+ * In English the swara stays short, and of an odd number the first comma stays: s , ;.
  */
 function joinCommas(seg: Segment, bounds: number[]): void {
   const stops = joinStops(seg, bounds);
@@ -229,15 +238,14 @@ function joinCommas(seg: Segment, bounds: number[]): void {
     const held = out[out.length - 1];
     const english = (held?.lang?.lang ?? script) === 'english';
     if (held?.lang) script = held.lang.lang;
-    if (comma(run[0]) && held?.kind === 'swara' && !held.long && !english && holds(held, run[0])) {
-      const { phraseEnd, phraseLen } = run.shift()!;
-      out[out.length - 1] = { ...held, long: true, display: DHIRGHA[held.note!], dur: held.dur * 2, phraseEnd, phraseLen };
+    if (comma(run[0]) && held?.kind === 'swara' && !held.long) {
+      if (english) {
+        if (n % 2) out.push(run.shift()!); // also just after an anga's end: r | , ;
+      } else if (holds(held, run[0])) {
+        const { phraseEnd, phraseLen } = run.shift()!;
+        out[out.length - 1] = { ...held, long: true, display: DHIRGHA[held.note!], dur: held.dur * 2, phraseEnd, phraseLen };
+      }
     }
-    if (!run.length) continue;
-    // in English, of an odd number the one off the beat stays a comma: s , , , is s , ;
-    const { t, dur } = run[0];
-    const into = dur < 1 - EPS ? t - Math.floor(t + EPS) : t - (stops[firstAfter(stops, t + EPS) - 1] ?? 0);
-    if (english && n % 2 && n > 1 && Math.round(into / dur) % 2) out.push(run.shift()!);
     for (let k = 0; k < run.length; k += 2) {
       const a = run[k];
       const b = run[k + 1];

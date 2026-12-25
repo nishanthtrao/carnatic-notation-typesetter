@@ -275,7 +275,8 @@ export function userInstruction(hints: RecognitionHints, pages: number): string 
 export function repairInstruction(problems: string[]): string {
   return (
     'The typesetter reported these problems with your transcription (line numbers refer to your notation):\n' +
-    problems.map((p) => '- ' + p).join('\n') +
+    // SmartLyricMode is advice for people typing; the instructions above rule it out
+    problems.map((p) => '- ' + p.replace(', or add SmartLyricMode', '')).join('\n') +
     '\nCheck them against the image and reply again with the complete corrected transcription in the same <notation> and <notes> format.'
   );
 }

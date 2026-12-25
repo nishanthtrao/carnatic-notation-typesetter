@@ -52,6 +52,14 @@ describe("a Raga line's arohana and avarohana", () => {
   test("an unknown raga over the old raga's scale is pointed out, not changed", () => {
     expect(scaleEdit('Raga: xyzzy\n' + MAYA, 0, 'Raga: mAyAmALavagauLa')).toEqual({ kind: 'unknown', raga: 'xyzzy' });
   });
+  test('a misspelt name in between does not leave the old scale behind', () => {
+    const now = 'Raga: kAmbhOji\n' + MAYA;
+    expect(scaleEdit(now, 0, 'Raga: kAmbOdi')).toBeNull(); // nothing says the scale is old
+    expect(scaleEdit(now, 0, 'Raga: kAmbOdi', ['Raga: mAyAmALavagauLa'])).toMatchObject({ kind: 'changed', raga: scaleOf('kAmbhOji')!.name });
+    expect(scaleEdit(now, 0, '', ['Raga: mAyAmALavagauLa'])?.kind).toBe('changed'); // the line emptied and typed again
+    const own = 'Raga: kAmbhOji\nArohana: s r1 g3\nAvarohana: g3 r1 s';
+    expect(scaleEdit(own, 0, 'Raga: kAmbOdi', ['Raga: mAyAmALavagauLa'])).toBeNull(); // their own
+  });
   test('each raga of a ragamalika gets its own', () => {
     const t = 'Raga: mAyAmALavagauLa\n' + MAYA + '\nS: s r g m\nRaga: mOhanam\nS: s r g p';
     expect(after(t, 4)).toBe('Raga: mAyAmALavagauLa\n' + MAYA + '\nS: s r g m\nRaga: mOhanam\n' + MOHANA + '\nS: s r g p');
