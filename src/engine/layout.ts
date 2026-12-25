@@ -11,6 +11,7 @@
  * that render.ts lines up across rows.
  */
 import type { Gap, InlineMark, Interval, Marker, NoteEvent, Row, SpeedGroup, StaffBlock } from './types';
+import { DHIRGHA } from './types';
 
 export const EPS = 1e-6;
 
@@ -197,6 +198,7 @@ function joinStops(seg: Segment, bounds: number[]): number[] {
   return uniqSorted(out);
 }
 
+const ROMAN = new Set(['english', 'iast']);
 const HELD = /^[.\-–—]?$/; // a lyric entry that only holds the syllable before it: a dot, a dash or nothing
 
 /**
@@ -204,25 +206,41 @@ const HELD = /^[.\-–—]?$/; // a lyric entry that only holds the syllable bef
  * them as one. It runs after splitAcrossBars, and commas on two sides of an anga's end
  * stay apart, so a pause is never carried across it. A comma with a syllable of its own,
  * after a phrase end or at another speed is left as it is.
+ *
+ * In an Indian script a short swara held by three commas (or five, seven…) takes the first
+ * of them and becomes dhirgha: s , , , is sA ;. Not in roman letters, where s and S (or sa)
+ * are read as different swaras by many.
  */
 function joinCommas(seg: Segment, bounds: number[]): void {
   const stops = joinStops(seg, bounds);
   const comma = (ev?: NoteEvent) => !!ev && ev.kind === 'karvai' && ev.text === ',';
-  const joins = (a: NoteEvent, b?: NoteEvent): b is NoteEvent =>
-    comma(a) && comma(b) && !a.phraseEnd && Math.abs(a.dur - b!.dur) < EPS &&
-    a.path.length === b!.path.length && a.path.every((id, k) => id === b!.path[k]) &&
-    b!.lyrics.every((l) => !l || HELD.test(l.text)) &&
-    !(stops[firstAfter(stops, a.t + EPS)] < b!.t + b!.dur - EPS); // no stop inside the pair
+  /** Does the comma b only hold a, the note or comma before it, at the same speed? */
+  const same = (a: NoteEvent, b: NoteEvent) =>
+    !a.phraseEnd && Math.abs(a.dur - b.dur) < EPS &&
+    a.path.length === b.path.length && a.path.every((id, k) => id === b.path[k]) &&
+    b.lyrics.every((l) => !l || HELD.test(l.text));
+  /** … and can the two be drawn as one, with no stop inside? */
+  const holds = (a: NoteEvent, b: NoteEvent) => same(a, b) && !(stops[firstAfter(stops, a.t + EPS)] < b.t + b.dur - EPS);
+  const joins = (a: NoteEvent, b?: NoteEvent) => comma(a) && comma(b) && holds(a, b!);
   const out: NoteEvent[] = [];
   for (let i = 0; i < seg.events.length; ) {
     let n = 1;
     while (joins(seg.events[i + n - 1], seg.events[i + n])) n++;
     const run = seg.events.slice(i, i + n);
     i += n;
-    // of an odd number, the one off the beat stays a comma: s , , , is s , ;
+    const held = out[out.length - 1];
+    // all the commas that hold it, also past the bar: s , | , , is sA | ;
+    let all = n;
+    for (let k = i; comma(run[0]) && comma(seg.events[k]) && same(seg.events[k - 1], seg.events[k]); k++) all++;
+    if (n % 2 && all > 2 && held?.kind === 'swara' && !held.long && !ROMAN.has(held.lang?.lang ?? 'english') && holds(held, run[0])) {
+      const { phraseEnd, phraseLen } = run.shift()!;
+      out[out.length - 1] = { ...held, long: true, display: DHIRGHA[held.note!], dur: held.dur * 2, phraseEnd, phraseLen };
+    }
+    if (!run.length) continue;
+    // of an odd number, the one off the beat stays a comma: s , , , is s , ; in roman letters
     const { t, dur } = run[0];
     const into = dur < 1 - EPS ? t - Math.floor(t + EPS) : t - (stops[firstAfter(stops, t + EPS) - 1] ?? 0);
-    if (n % 2 && n > 1 && Math.round(into / dur) % 2) out.push(run.shift()!);
+    if (run.length % 2 && n > 1 && Math.round(into / dur) % 2) out.push(run.shift()!);
     for (let k = 0; k < run.length; k += 2) {
       const a = run[k];
       const b = run[k + 1];

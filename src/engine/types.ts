@@ -144,6 +144,9 @@ export interface PhraseEnds {
   custom?: boolean;
 }
 
+/** A dhirgha swara as it is shown in roman letters. */
+export const DHIRGHA: Record<string, string> = { s: 'sa', r: 'ri', g: 'ga', m: 'ma', p: 'pa', d: 'da', n: 'ni' };
+
 /** A phrase end leaves this much space (px) unless PhraseEnds says otherwise. */
 export const PHRASE_GAP = 5;
 
