@@ -198,7 +198,6 @@ function joinStops(seg: Segment, bounds: number[]): number[] {
   return uniqSorted(out);
 }
 
-const ROMAN = new Set(['english', 'iast']);
 const HELD = /^[.\-–—]?$/; // a lyric entry that only holds the syllable before it: a dot, a dash or nothing
 
 /**
@@ -207,9 +206,8 @@ const HELD = /^[.\-–—]?$/; // a lyric entry that only holds the syllable bef
  * stay apart, so a pause is never carried across it. A comma with a syllable of its own,
  * after a phrase end or at another speed is left as it is.
  *
- * In an Indian script the first comma after a short swara makes it dhirgha, and only the
+ * Except in English, the first comma after a short swara makes it dhirgha, and only the
  * commas after it are paired: s , is sA; s , , is sA ,; s , , , is sA ;; s , , , , is sA ; ,.
- * Not in roman letters, where many read s and S (or sa) as different swaras.
  */
 function joinCommas(seg: Segment, bounds: number[]): void {
   const stops = joinStops(seg, bounds);
@@ -229,17 +227,17 @@ function joinCommas(seg: Segment, bounds: number[]): void {
     const run = seg.events.slice(i, i + n);
     i += n;
     const held = out[out.length - 1];
-    const roman = ROMAN.has(held?.lang?.lang ?? script);
+    const english = (held?.lang?.lang ?? script) === 'english';
     if (held?.lang) script = held.lang.lang;
-    if (comma(run[0]) && held?.kind === 'swara' && !held.long && !roman && holds(held, run[0])) {
+    if (comma(run[0]) && held?.kind === 'swara' && !held.long && !english && holds(held, run[0])) {
       const { phraseEnd, phraseLen } = run.shift()!;
       out[out.length - 1] = { ...held, long: true, display: DHIRGHA[held.note!], dur: held.dur * 2, phraseEnd, phraseLen };
     }
     if (!run.length) continue;
-    // in roman letters, of an odd number the one off the beat stays a comma: s , , , is s , ;
+    // in English, of an odd number the one off the beat stays a comma: s , , , is s , ;
     const { t, dur } = run[0];
     const into = dur < 1 - EPS ? t - Math.floor(t + EPS) : t - (stops[firstAfter(stops, t + EPS) - 1] ?? 0);
-    if (roman && n % 2 && n > 1 && Math.round(into / dur) % 2) out.push(run.shift()!);
+    if (english && n % 2 && n > 1 && Math.round(into / dur) % 2) out.push(run.shift()!);
     for (let k = 0; k < run.length; k += 2) {
       const a = run[k];
       const b = run[k + 1];

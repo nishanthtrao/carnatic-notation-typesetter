@@ -36,7 +36,7 @@ describe('JoinCommas', () => {
   test.each(['Adi', 'Rupaka', 'MisraCapu', 'KhandaCapu', 'RupakaCapu', 'Tisra_Triputa', 'Khanda_Ata', 'Catusra_Dhruva', 'Misra_Jhampa', 'Adi2Kalai', 'Tisra_Adi'])('no pause runs over an anga in %s, and nothing else moves', (tala) => {
     // long runs, and short swaras held for 0 to 6 commas at every place in the cycle
     const mixed = Array.from({ length: 60 }, (_, i) => 'srgmpdn'[i % 7] + ' ' + ', '.repeat((i * 5) % 7)).join('');
-    for (const speed of [0, 1, 2]) for (const lang of ['English', 'Kannada']) for (const line of ['S: s ' + ', '.repeat(150) + 's', 'S: ' + mixed]) {
+    for (const speed of [0, 1, 2]) for (const lang of ['English', 'Diacritics', 'Kannada']) for (const line of ['S: s ' + ', '.repeat(150) + 's', 'S: ' + mixed]) {
       const src = 'Language: ' + lang + '\nTala: ' + tala + '\nDefaultSpeed: ' + speed + '\n';
       const [on, off] = [ON, ''].map((d) => staffs(src + d + line)[0]);
       const ends: number[] = [];
@@ -58,17 +58,20 @@ describe('JoinCommas', () => {
     expect(swaras(ADI + ON + 'S: s , , , p d n s')).toEqual(['s , ; p d n s']);
     expect(swaras(ADI + ON + 'S: sa , , , p d n')).toEqual(['sa ; , p d n']);
   });
-  describe('in an Indian script, a short swara and three commas are a dheerga and a ;', () => {
+  describe('except in English, the first comma makes a short swara long', () => {
     const KN = 'Language: Kannada\n' + ADI + ON;
-    test.each(['Kannada', 'Telugu', 'Tamil', 'Malayalam', 'Sanskrit'])('%s, every swara', (lang) => {
+    test.each(['Kannada', 'Telugu', 'Tamil', 'Malayalam', 'Sanskrit', 'Diacritics'])('%s, every swara', (lang) => {
       for (const n of 'srgmpdn') {
         const ev = (line: string) => staffs('Language: ' + lang + '\n' + ADI + ON + 'S: ' + line)[0].rows[0].events.map((e) => [e.kind, e.note, e.long, e.text, e.dur, e.octave, e.gamaka]);
         expect(ev(n + ' , , , p d n s')).toEqual(ev(n + 'A , , p d n s'.replace('A', n === 'r' || n === 'n' ? 'I' : 'A')));
         expect(ev(n + "'~ , , , p d n s")[0]).toEqual(['swara', n, true, undefined, 1, 1, '~']);
       }
     });
-    test('not in English or Diacritics', () => {
-      for (const l of ['English', 'Diacritics']) expect(swaras('Language: ' + l + '\n' + ADI + ON + 'S: s , , , p d n s')).toEqual(['s , ; p d n s']);
+    test('Diacritics too, but not English', () => {
+      const line = (l: string) => swaras('Language: ' + l + '\n' + ADI + ON + 'S: s , , , r , , g');
+      expect(line('Diacritics')).toEqual(['sa ; ri , g']);
+      expect(line('English')).toEqual(['s , ; r ; g']);
+      expect(swaras(ADI + ON + 'S: s , , , r , , g')).toEqual(['s , ; r ; g']); // no Language line is English
       expect(swaras('Language: Kannada\n' + ADI + 'S: s , , , p d n s')).toEqual(['s , , , p d n s']); // nor without JoinCommas
     });
     test('the lyrics keep one dot, under the ;', () => {

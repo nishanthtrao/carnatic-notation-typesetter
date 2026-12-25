@@ -237,7 +237,7 @@ function DirectiveForm({ name, value, onClose, onApply }: { name: FormName; valu
     return (
       <SimpleForm title="Join commas" label="Two commas in a row" prefix="JoinCommas: " initial={/^(off|no)$/i.test(value.trim()) ? 'Off' : 'On'}
         options={[['On', 'On — drawn as a semicolon'], ['Off', 'Off — drawn as typed (default)']]}
-        hint="The dots or dashes under the two commas become one as well. In Indian scripts, the first comma after a short swara makes it long, and only the rest are joined: s , , becomes sA , and s , , , becomes sA ;. Commas on two sides of an anga’s end stay apart, and your text is not changed. Applies from the next swara line." onClose={onClose} onApply={onApply} footer={footer} />
+        hint="The dots or dashes under the two commas become one as well. Except in English, the first comma after a short swara makes it long, and only the rest are joined: s , , becomes sA , and s , , , becomes sA ;. Commas on two sides of an anga’s end stay apart, and your text is not changed. Applies from the next swara line." onClose={onClose} onApply={onApply} footer={footer} />
     );
   }
   if (name === 'Spacing') {
