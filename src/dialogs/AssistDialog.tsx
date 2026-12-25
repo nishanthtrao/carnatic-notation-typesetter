@@ -7,6 +7,7 @@ const LANG_WORD: Record<string, string> = { english: 'English', kannada: 'Kannad
 import { RagaPicker } from './RagaPicker';
 import type { Raga } from '../lib/ragas';
 import { isScaleOf, scaleOf } from '../lib/raga-scale';
+import { LABEL_COLOR, LYRIC_COLOR } from '../engine/heading';
 import { Modal } from '../components/Modal';
 import { FONT_STYLES, normaliseLang, parse, parseTala, parseFontStyle, parseGati, parseHeading, parseMargin, parseMargins, writeMargins, DEFAULT_MARGIN, render, styleFamilies, swaraSample, SWARA_RE, transliterate, type FontStyle, type Lang } from '../engine';
 import { Icon } from '../components/Icons';
@@ -439,6 +440,8 @@ function TitleForm({ value, onClose, onApply, footer }: FormProps) {
  * lyric, gamaka and label sizes are measured against a 10pt swara, so these reproduce the usual look) */
 const PREFS_DEFAULT_PT: Record<PrefsName, string> = { SwaraPrefs: '11', LyricPrefs: '9.5', HeadingPrefs: '10.5', GamakaPrefs: '8', LabelPrefs: '10' };
 
+/** The colours used when none is chosen (notation.css). */
+const PREFS_DEFAULT_COLOR: Record<PrefsName, string> = { SwaraPrefs: '#000000', LyricPrefs: LYRIC_COLOR, HeadingPrefs: '#1a1a1a', GamakaPrefs: '#000000', LabelPrefs: LABEL_COLOR };
 const PREFS_INFO: Record<PrefsName, { title: string; what: string }> = {
   SwaraPrefs: { title: 'Swara size and colour', what: 'swaras' },
   LyricPrefs: { title: 'Lyric size and colour', what: 'lyrics' },
@@ -466,7 +469,7 @@ function PrefsForm({ name, value, onClose, onApply, footer }: FormProps & { name
   const colorIn = joined || parts.find((p) => !/^\d+(\.\d+)?$/.test(p) && !/^\d/.test(p)) || '';
   const [size, setSize] = useState(sizeIn);
   const [useColor, setUseColor] = useState(!!colorIn && !!toHex(colorIn));
-  const [color, setColor] = useState(toHex(colorIn) || (name === 'LyricPrefs' ? '#1f3f99' : name === 'LabelPrefs' ? '#7a1f1f' : '#222222'));
+  const [color, setColor] = useState(toHex(colorIn) || PREFS_DEFAULT_COLOR[name]);
   const [colorTouched, setColorTouched] = useState(false);
   const isLabel = name === 'LabelPrefs';
   // a new LabelPrefs starts as the numbers look now (italic); an existing one shows what it says

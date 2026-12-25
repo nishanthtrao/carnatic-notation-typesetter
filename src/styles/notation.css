@@ -14,9 +14,10 @@
   --cm-ink: light-dark(#1a1a1a, #f2f2f7);
   --cm-muted: light-dark(#5b5b5b, #98989f);
   --cm-accent: light-dark(#7a1f1f, #f19a92);
-  --cm-swara-color: var(--cm-ink);
+  --cm-swara-ink: light-dark(#000, #f2f2f7); /* swaras, their bars, dots and speed lines */
+  --cm-swara-color: var(--cm-swara-ink);
   --cm-lyric-color: light-dark(#23408e, #cfcfd4); /* dark: off-white */
-  --cm-gamaka-color: var(--cm-ink);
+  --cm-gamaka-color: var(--cm-swara-ink);
   --cm-lyric-scale: 0.95;
   --cm-gamaka-scale: 0.8;
   /* sangati numbers and other row labels: S: "1." … (LabelPrefs) */
@@ -162,6 +163,9 @@
 .cm-meta-note {
   font-weight: 400;
 }
+.cm-inline {
+  color: var(--cm-swara-ink);
+}
 .cm-inline .cm-g {
   margin: 0 0.12em;
 }
@@ -196,6 +200,7 @@
 /* Swara line: [speed marks][upper dots][glyph][lower dots] */
 .cm-swaras {
   position: relative;
+  color: var(--cm-swara-ink);
   height: 2.3em;
 }
 .cm-ev,

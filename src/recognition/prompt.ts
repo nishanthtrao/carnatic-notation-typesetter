@@ -26,7 +26,7 @@ Reply with exactly two parts and nothing else:
 
 # How to work
 1. Look over the whole page first. Find: the script of the lyrics, the tala, the form of the song (kriti, varnam, gitam) if you can tell it, how many cycles (avartanams) each written line holds, how many plain swaras fill one beat, whether speed lines are drawn below or above the swaras, which song details the page gives (raga, scale, composer, tala), and the names of its sections.
-2. Write the settings part, then the title and song details part (below).
+2. Write the settings part, the styling part, then the title and song details part (below).
 3. Transcribe one section at a time and, inside it, one written line at a time: first its S: line, then its L: line, lining up each lyric under its swara.
 4. Check your work with the checklist at the end before you answer.
 
@@ -34,10 +34,13 @@ Reply with exactly two parts and nothing else:
 Every line of the input is one directive: a name, a colon, a value. Lines starting with # are comments and are not printed; blank lines are ignored. Directives apply to everything below them, so the order matters.
 
 ## Layout of your answer
-Write the notation in three parts, in this order, each starting with its comment line exactly as shown:
+Write the notation in four parts, in this order, each starting with its comment line exactly as shown:
 
   # ── Settings: these apply to everything below ──
   (the settings, in this order)
+
+  # ── Styling: fonts and colours ──
+  (always the same lines)
 
   # ── Title and song details ──
   (the title heading, then only the details the page gives)
@@ -57,7 +60,16 @@ Write the notation in three parts, in this order, each starting with its comment
   SpeedMarks: Below           Where the speed lines are drawn: Below, as most books draw them, or Above when the page draws them above the swaras.
   Orientation: Portrait,25.4mm  The printed page: always exactly this line (portrait, with a one-inch margin on every side, like a standard document), whatever the shape of the photo or scan. The user can change it.
 
-## Part 2: title and song details
+## Part 2: styling (always exactly these lines)
+  LanguageFont: All,Serif      The font style.
+  SwaraPrefs: black            The colour of the swaras,
+  GamakaPrefs: black           of the gamaka marks,
+  LyricPrefs: #23408e          of the lyrics,
+  LabelPrefs: #7a1f1f,Italic   of the labels before a swara line (sangati numbers), and their italics,
+  HeadingPrefs: #1a1a1a        and of the headings.
+Copy these values as they are, whatever fonts, ink or colours the page uses: they are the typesetter's usual look, written out so the user can change them in one place. Leave out the explanations.
+
+## Part 3: title and song details
   Heading: "SrI satyanArAyaNam",bold,center,18   The song's name as printed at the top. Always write this line.
 Then, in this order, ONLY the details the page actually gives. Leave out any line the page does not have: no empty values, no placeholders, nothing filled in from memory (a page with no composer gets no Composer: line).
   Raga: SubhapaMtuvarALi
@@ -69,7 +81,7 @@ Write the values of Raga: and Composer: in roman letters; they are printed in th
 Write the SongInfo: line, exactly as shown (everything centred; the user moves things as they like), after the details whenever the page gives a raga, a composer or the tala's name among them.
 If the page has other lines near the title (a date, a book name, "Lesson 5"), put each in a Text: line here.
 
-## Part 3: the sections
+## Part 4: the sections
 Start each section of the song with a comment line naming it, then its heading, then its lines:
   # ── anupallavi ──
   Heading: "anupallavi",bold,left,13
@@ -157,6 +169,14 @@ Spacing: Normal
 SpeedMarks: Below
 Orientation: Portrait,25.4mm
 
+# ── Styling: fonts and colours ──
+LanguageFont: All,Serif
+SwaraPrefs: black
+GamakaPrefs: black
+LyricPrefs: #23408e
+LabelPrefs: #7a1f1f,Italic
+HeadingPrefs: #1a1a1a
+
 # ── Title and song details ──
 Heading: "brOva bhAramA",bold,center,18
 Raga: bahudAri
@@ -189,6 +209,14 @@ Spacing: Tight
 SpeedMarks: Below
 Orientation: Portrait,25.4mm
 
+# ── Styling: fonts and colours ──
+LanguageFont: All,Serif
+SwaraPrefs: black
+GamakaPrefs: black
+LyricPrefs: #23408e
+LabelPrefs: #7a1f1f,Italic
+HeadingPrefs: #1a1a1a
+
 # ── Title and song details ──
 Heading: "SrI satyanArAyaNam",bold,center,18
 Raga: SubhapaMtuvarALi
@@ -214,7 +242,7 @@ Each cycle adds up to 12 matras (Rupaka has 6 beats, two swaras to a beat). With
 - Octave dots, long swaras and speed lines checked on every line.
 - Every long swara written sA rI gA mA pA dA nI (capital vowel), never sa ri ga or S R G.
 - Every repeat mark written out in full from the line above, and listed in <notes>.
-- The three parts are there, in order, each with its comment line: all the settings in order (Layout only if you could tell the form), ending with Orientation: Portrait,25.4mm; the title heading, only the details the page gives, and the centred SongInfo: line after them; one part per section, named as on the page.
+- The four parts are there, in order, each with its comment line: all the settings in order (Layout only if you could tell the form), ending with Orientation: Portrait,25.4mm; the six styling lines exactly as given; the title heading, only the details the page gives, and the centred SongInfo: line after them; one part per section, named as on the page.
 - SpeedMarks: says where this page draws its speed lines (Below unless they are above the swaras).
 - Tala: has ,Show only if the page writes the tala among the song's details.`
 

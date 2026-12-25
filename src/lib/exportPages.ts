@@ -28,6 +28,7 @@ export interface PageImages {
 // light-dark() colours are fixed to their light values first.
 const LIGHT_VARS: Record<string, string> = {
   '--cm-ink': '#1a1a1a',
+  '--cm-swara-ink': '#000',
   '--cm-muted': '#5b5b5b',
   '--cm-accent': '#7a1f1f',
   '--cm-lyric-color': '#23408e',

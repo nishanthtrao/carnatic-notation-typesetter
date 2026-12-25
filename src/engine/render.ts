@@ -13,7 +13,7 @@
  * always fits the screen or the printed page.
  */
 import { parseFontStyle, styleFamilies } from './fonts';
-import { DARK_INK, DARK_LYRIC, DOUBLE_BAR, esc, forDark } from './heading';
+import { DARK_INK, DARK_LYRIC, DOUBLE_BAR, esc, forDark, LABEL_COLOR, LYRIC_COLOR } from './heading';
 import type { HeadingBlock, Lang, LangSpec, MetaAlign, MetaBlock, MetaItem, MetaKind, MetaLayout, NotationDoc, NoteEvent, Row, StaffBlock } from './types';
 
 const EPS = 1e-6;
@@ -137,13 +137,15 @@ function staffStyle(staff: StaffBlock): string {
   const gp = staff.prefs.gamaka;
   const lb = staff.prefs.label;
   const styles: string[] = [];
+  // the usual colour written out is the same as leaving it out, with its own look in dark mode
+  const chosen = (color: string | null | undefined, usual: string) => !!color && color.toLowerCase() !== usual;
   if (sp.size) styles.push('--cm-max:' + num(sp.size * 1.3) + 'pt');
   if (sp.color) styles.push('--cm-swara-color:' + forDark(sp.color, DARK_INK));
-  if (lp.color) styles.push('--cm-lyric-color:' + forDark(lp.color, DARK_LYRIC));
+  if (lp.color && chosen(lp.color, LYRIC_COLOR)) styles.push('--cm-lyric-color:' + forDark(lp.color, DARK_LYRIC));
   if (lp.size) styles.push('--cm-lyric-scale:' + num(lp.size / (sp.size || 10)));
   if (gp.color) styles.push('--cm-gamaka-color:' + forDark(gp.color, DARK_INK));
   if (gp.size) styles.push('--cm-gamaka-scale:' + num(gp.size / (sp.size || 10)));
-  if (lb.color) styles.push('--cm-label-color:' + forDark(lb.color, DARK_INK));
+  if (lb.color && chosen(lb.color, LABEL_COLOR)) styles.push('--cm-label-color:' + forDark(lb.color, DARK_INK));
   if (lb.size) styles.push('--cm-label-scale:' + num(lb.size / (sp.size || 10)));
   if (lb.bold !== undefined) styles.push('--cm-label-weight:' + (lb.bold ? 700 : 400));
   if (lb.italic !== undefined) styles.push('--cm-label-style:' + (lb.italic ? 'italic' : 'normal'));
