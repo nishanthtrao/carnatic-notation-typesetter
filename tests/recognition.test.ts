@@ -7,7 +7,7 @@ import { parse } from '../src/engine/parser';
 import { checkReply, extractReply, recognizeNotation, RecognitionError } from '../src/recognition/recognize';
 import { estimateCost, explainError, listModels, PROVIDERS, readReply, type ApiProviderId } from '../src/recognition/providers';
 import { checkCycles } from '../src/recognition/cycles';
-import { chatAppPrompt, chatRepairPrompt, SYSTEM_PROMPT, userInstruction } from '../src/recognition/prompt';
+import { chatAppPrompt, chatRepairPrompt, SYSTEM_PROMPT, userInstruction, repairInstruction } from '../src/recognition/prompt';
 import { decodeKeys, encodeKeys } from '../src/recognition/settings';
 import type { PreparedImage } from '../src/recognition/image';
 
@@ -100,6 +100,12 @@ describe('prompt', () => {
     const staff = (src: string) => parse(src).blocks.find((b) => b.type === 'staff') as StaffBlock;
     const styled = staff(STYLING.join('\n') + '\n' + song);
     expect(styled.prefs).toEqual({ swara: { color: 'black' }, gamaka: { color: 'black' }, lyric: { color: LYRIC_COLOR }, label: { color: LABEL_COLOR, bold: false, italic: true, underline: false } });
+  });
+  test('the request for corrections never suggests SmartLyricMode', () => {
+    const w = parse('Tala: Adi\nS: s r g\nL: a b').warnings.map((x) => x.message);
+    expect(w.join()).toMatch(/SmartLyricMode/); // advice for people typing
+    expect(repairInstruction(w)).toMatch(/Lyric line has 2 entries/);
+    expect(repairInstruction(w)).not.toMatch(/SmartLyricMode/);
   });
   test('hints are passed on', () => {
     const t = userInstruction({ script: 'telugu', tala: 'Rupaka', raga: 'mOhanam', notes: 'dashes are commas' }, 2);

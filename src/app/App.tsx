@@ -331,6 +331,7 @@ function Editor({ initial }: { initial: Initial }) {
 
   // ---- commands -------------------------------------------------------------------
   const save = useCallback(async (saveAs = false): Promise<boolean> => {
+    editor.current?.finishLine(); // a raga just typed gets its scale first
     const current = parse(textRef.current);
     if (desk) {
       const r = await desk.saveFile({ text: textRef.current, path: file.current?.path ?? null, saveAs, suggestedName: current.title || 'Untitled' });
@@ -441,8 +442,12 @@ function Editor({ initial }: { initial: Initial }) {
         setLettersCtx(lettersContext(ed.getValue(), ed.lineInfo()));
         setDialog('letters');
       },
-      share: () => setDialog('share'),
+      share: () => {
+        editor.current?.finishLine();
+        setDialog('share');
+      },
       exportPdf: async () => {
+        editor.current?.finishLine();
         update();
         if (!desk) return window.print();
         const base = file.current ? file.current.name.replace(/\.[^.]+$/, '') : parse(textRef.current).title || 'notation';
@@ -450,6 +455,7 @@ function Editor({ initial }: { initial: Initial }) {
         if (r) say('Exported ' + r.name);
       },
       print: () => {
+        editor.current?.finishLine();
         update();
         if (desk) return desk.print();
         requestAnimationFrame(() => {
@@ -598,11 +604,11 @@ function Editor({ initial }: { initial: Initial }) {
 
   // ---- The raga's scale ---------------------------------------------------------------
   /** A Raga: line has been typed or changed: write its arohana and avarohana under it. */
-  const onLineDone = (index: number, before: string) => {
+  const onLineDone = (index: number, before: string, earlier: string[]) => {
     const ed = editor.current;
     if (!ed) return;
     const text = ed.getValue();
-    const e = scaleEdit(text, index, before);
+    const e = scaleEdit(text, index, before, earlier);
     if (!e) return;
     if (e.kind === 'unknown') return toast('“' + e.raga + '” isn’t in the raga list. The arohana and avarohana are still the old raga’s');
     const li = ed.lineInfo();

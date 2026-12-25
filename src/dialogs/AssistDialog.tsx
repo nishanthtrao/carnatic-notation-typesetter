@@ -235,9 +235,9 @@ function DirectiveForm({ name, value, onClose, onApply }: { name: FormName; valu
   }
   if (name === 'JoinCommas') {
     return (
-      <SimpleForm title="Join commas" label="Two commas in a row" prefix="JoinCommas: " initial={/^(off|no)$/i.test(value.trim()) ? 'Off' : 'On'}
-        options={[['On', 'On — drawn as a semicolon'], ['Off', 'Off — drawn as typed (default)']]}
-        hint="The dots or dashes under the two commas become one as well. Except in English, the first comma after a short swara makes it long, and only the rest are joined: s , , becomes sA , and s , , , becomes sA ;. Commas on two sides of an anga’s end stay apart, and your text is not changed. Applies from the next swara line." onClose={onClose} onApply={onApply} footer={footer} />
+      <SimpleForm title="Join commas" label="Commas after a swara" prefix="JoinCommas: " initial={/^(off|no)$/i.test(value.trim()) ? 'Off' : 'On'}
+        options={[['On', 'On — drawn as long swaras and semicolons'], ['Off', 'Off — drawn as typed (default)']]}
+        hint="The first comma after a short swara makes it long, and the rest are joined in pairs: s , , becomes sA , and s , , , becomes sA ;. In English the swara stays short: s , ;. Nothing is joined across an anga’s end or a | you typed, and your text is not changed. Applies from the next swara line." onClose={onClose} onApply={onApply} footer={footer} />
     );
   }
   if (name === 'Spacing') {
@@ -1085,6 +1085,7 @@ function ScaleForm({ value, line, context, onClose, onApply }: { value: string; 
   const [aro, setAro] = useState(givenAro || (filled?.aro ?? ''));
   const [ava, setAva] = useState(givenAva || (filled?.ava ?? ''));
   const scaleFor = useRef(scaleOf(raga)); // the raga the name field last meant
+  const known = useRef([scaleFor.current]); // and every one it has meant
   const [target, setTarget] = useState<'aro' | 'ava'>(/^\s*avarohana/i.test(line) ? 'ava' : 'aro');
   const [octave, setOctave] = useState<Octave>('middle');
   const aroRef = useRef<HTMLInputElement>(null);
@@ -1116,13 +1117,15 @@ function ScaleForm({ value, line, context, onClose, onApply }: { value: string; 
     const was = scaleFor.current;
     const r = scaleOf(raga);
     scaleFor.current = r;
-    if (!r || r.name === was?.name || !((!aro.trim() && !ava.trim()) || isScaleOf(was, aro, ava))) return;
+    known.current.push(r);
+    if (!r || r.name === was?.name || !((!aro.trim() && !ava.trim()) || known.current.some((k) => k !== r && isScaleOf(k, aro, ava)))) return;
     setFilled(r);
     setAro(r.aro);
     setAva(r.ava);
   };
   const choosePreset = (r: Raga) => {
     scaleFor.current = scaleOf(r.typed);
+    known.current.push(scaleFor.current);
     setFilled(null); // the search box says it itself
     setRaga(r.typed);
     setAro(r.aro);

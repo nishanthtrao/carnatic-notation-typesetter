@@ -42,7 +42,7 @@ export const DIRECTIVES: DirectiveInfo[] = (
     ['SpeedMarks', 'SpeedMarks: above', 'Speed lines above or below', 'rhythm'],
     ['Spacing', 'Spacing: Tight', 'Room between swaras: tight to wide', 'layout'],
     ['Grouping', 'Grouping: Off', 'Gaps between beats inside a bar', 'layout'],
-    ['JoinCommas', 'JoinCommas: On', 'Draw two commas as a semicolon', 'layout'],
+    ['JoinCommas', 'JoinCommas: On', 'Held swaras: s , , , as sA ;', 'layout'],
     ['PhraseEnds', 'PhraseEnds: Show,10', 'How phrase ends (p-) look', 'rhythm'],
     ['SwaraPrefs', 'SwaraPrefs: 12', 'Swara size and colour', 'look'],
     ['LyricPrefs', 'LyricPrefs: 12', 'Lyric size and colour', 'look'],

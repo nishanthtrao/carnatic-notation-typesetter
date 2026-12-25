@@ -258,11 +258,14 @@ L: sa ri ga ma pa da ni sa sa ni da pa ma ga ri sa</pre>
 DefaultSpeed: 2
 Grouping: Off
 S: s n r s n , d n sa ri | ri ; ; sa ri pa</pre>
-    <p><b>JoinCommas</b> <span class="ext">new</span>: <code>JoinCommas: On</code> draws two commas in a row as a <code>;</code>, and the two dots or dashes under them in the lyrics as one. Two commas with an anga's end between them stay apart, just as a <code>;</code> typed across one is split. So do commas in different speeds, after a phrase end, or with a syllable of their own under the second. Of three commas, two that fall on a beat are joined: <code>s , , ,</code> becomes <code>s , ;</code> in English. In Diacritics and the Indian scripts the first comma after a short swara makes it dhīrgha, and only the commas after that are joined: <code>s ,</code> is drawn as <code>sA</code> (ಸಾ), <code>s , ,</code> as <code>sA ,</code>, <code>s , , ,</code> as <code>sA ;</code> and <code>s , , , ,</code> as <code>sA ; ,</code> What you typed is not changed. <code>JoinCommas: Off</code> is the default; it can go in the header or before any swara line.</p>
-    <pre class="ex">Tala: Adi
+    <p><b>JoinCommas</b> <span class="ext">new</span>: <code>JoinCommas: On</code> draws a held swara the shorter way. The first comma after a short swara makes it dhīrgha, and the commas after that are joined in pairs: <code>s ,</code> is drawn as <code>sA</code> (ಸಾ), <code>s , ,</code> as <code>sA ,</code>, <code>s , , ,</code> as <code>sA ;</code> and <code>s , , , ,</code> as <code>sA ; ,</code>. In English the swara stays short: <code>s , ,</code> is <code>s ;</code> and <code>s , , ,</code> is <code>s , ;</code>. Two dots or dashes under joined commas become one.</p>
+    <p>Nothing is joined across the end of an anga, or across a <code>|</code> you typed, even where the tala has no bar: <code>r | , sA</code> stays as it is. Commas in a different speed, after a phrase end, or with a syllable of their own are left alone too. What you typed is not changed. <code>JoinCommas: Off</code> is the default; the line can go in the header or before any swara line.</p>
+    <pre class="ex">Language: Kannada
+Tala: Adi
+AvartanamsPerLine: 1
 JoinCommas: On
-S: sA , , pA , , | dA , , nI , | , sA' , , ,
-L: sA . . pA . . dA . . nI . . sA . . .</pre>
+S: s , , , r , g , | m , , p | d n s' , ||
+L: rA . . . ma . ni . vA . . ra mu lE du .</pre>
     <p><code>DefaultSpeed: 0</code>, <code>1</code> or <code>2</code> overrides the layout's speed: first speed (one swara per akshara), second (two in catuśra gati) or third (four). Use <code>( )</code> for faster passages; there is no way to go slower than the default.</p>
     <pre class="ex">Layout: gitam
 Tala: rupaka

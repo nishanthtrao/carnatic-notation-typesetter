@@ -47,8 +47,9 @@ interface Props {
   onShortcut: (cmd: 'update' | 'save' | 'saveAs' | 'letters') => void;
   /** the S: line being edited (the one above, for an L: line), or null; for the preview to follow */
   onCursorLine?: (line: number | null) => void;
-  /** the cursor has left a line that was typed or changed: its index and what it said before */
-  onLineDone?: (index: number, before: string) => void;
+  /** the cursor has left a line that was typed or changed: its index, what it said before ('' if it
+      was emptied and typed again), and what changed lines of this text said earlier */
+  onLineDone?: (index: number, before: string, earlier: string[]) => void;
   /** pasted Indian-script text was converted; original kept for "Keep original" */
   /** a paste that would make the text bigger than a song can be */
   onPasteRefused?: () => void;
@@ -92,7 +93,13 @@ export const NotationEditor = forwardRef<EditorHandle, Props>(function NotationE
   // The line the cursor is in, and what it said when the cursor came to it.
   const lineDone = useRef(onLineDone);
   lineDone.current = onLineDone;
-  const entered = useRef<{ index: number; text: string } | null>(null);
+  const entered = useRef<{ index: number; text: string; emptied?: boolean } | null>(null);
+  const earlier = useRef<string[]>([]);
+  /** Another text: nothing in it has been typed yet. */
+  const forgetLines = () => {
+    entered.current = null;
+    earlier.current = [];
+  };
   const enter = () => {
     const el = ta.current!;
     const index = el.value.slice(0, el.selectionStart).split('\n').length - 1;
@@ -104,16 +111,31 @@ export const NotationEditor = forwardRef<EditorHandle, Props>(function NotationE
     if (!el || !was) return;
     const now = el.value.split('\n')[was.index];
     enter();
-    if (now === undefined || now === was.text) return;
-    lineDone.current?.(was.index, was.text);
+    if (now === undefined || (now === was.text && !was.emptied)) return;
+    if (!earlier.current.includes(was.text)) earlier.current = [...earlier.current, was.text].slice(-200);
+    lineDone.current?.(was.index, was.emptied ? '' : was.text, earlier.current);
     enter(); // the handler may have added lines
   };
+  /** Note the line about to be changed, e.g. by typing over selected words; not while another waits to be finished. */
+  const noteLine = () => {
+    const el = ta.current;
+    const was = entered.current;
+    if (el && (!was || (!was.emptied && el.value.split('\n')[was.index] === was.text))) enter();
+  };
+  useEffect(() => {
+    const el = ta.current;
+    if (!el) return;
+    el.addEventListener('beforeinput', noteLine);
+    return () => el.removeEventListener('beforeinput', noteLine);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const checkLineDone = () => {
     const el = ta.current;
-    if (!el || el.selectionStart !== el.selectionEnd) return; // still selecting
+    if (!el) return;
     if (!entered.current) return enter();
+    if (el.selectionStart !== el.selectionEnd) return noteLine(); // still selecting
     if (el.value.slice(0, el.selectionStart).split('\n').length - 1 !== entered.current.index) finishLine();
-    else if (!lineInfo().text) entered.current.text = ''; // emptied: what is typed next is new
+    else if (!lineInfo().text) entered.current.emptied = true; // what is typed next is new
   };
 
   // Syntax colours: the text is drawn again, coloured, in a <pre> behind the
@@ -308,7 +330,7 @@ export const NotationEditor = forwardRef<EditorHandle, Props>(function NotationE
 
   const replaceRange = (start: number, end: number, text: string) => {
     const el = ta.current!;
-    if (start === 0 && end === el.value.length) entered.current = null; // another song: nothing in it has been typed yet
+    if (start === 0 && end === el.value.length) forgetLines();
     el.focus();
     el.setSelectionRange(start, end);
     // execCommand keeps the browser's undo history; fall back if unsupported
@@ -330,7 +352,7 @@ export const NotationEditor = forwardRef<EditorHandle, Props>(function NotationE
     setValue: (text) => {
       ta.current!.value = text;
       ta.current!.scrollTop = 0;
-      entered.current = null; // another text: nothing in it has been typed yet
+      forgetLines();
       paint();
     },
     replaceRange,
