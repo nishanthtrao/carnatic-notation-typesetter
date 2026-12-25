@@ -74,18 +74,36 @@ describe('JoinCommas', () => {
     test('the lyrics keep one dot, under the ;', () => {
       expect(lyrics(KN + 'S: s , , , p d n s\nL: sa . . . ma ni pa ga')).toEqual(['ಸ . ಮ ನಿ ಪ ಗ']);
     });
-    test('five commas, and other numbers', () => {
-      expect(swaras(KN + 'S: s , , , , , n s')).toEqual(['sa ; ; n s']);
-      expect(swaras(KN + 'S: s , p , , n , , , , s')).toEqual(['s , p ; n ; ; s']);
-      expect(swaras(KN + 'S: sA , , , p d n')).toEqual(['sa ; , p d n']);
+    test('the first comma makes it long; only the rest are paired, from the left', () => {
+      const one = (line: string) => swaras('Language: Kannada\nTala: Adi\nDefaultSpeed: 2\nAvartanamsPerLine: 1\n' + ON + 'S: ' + line)[0];
+      expect(one('s ,')).toBe('sa');
+      expect(one('s , ,')).toBe('sa ,');
+      expect(one('s , , ,')).toBe('sa ;');
+      expect(one('s , , , ,')).toBe('sa ; ,');
+      expect(one('s , , , , ,')).toBe('sa ; ;');
+      expect(one('s , , , , , ,')).toBe('sa ; ; ,');
+      // the same off the beat, and after other swaras
+      expect(one('p r , , , , g , m , , d')).toBe('p ri ; , ga ma , d');
+      // a swara typed long is long already
+      expect(one('sA ,')).toBe('sa ,');
+      expect(one('sA , ,')).toBe('sa ;');
+      expect(one('r sA , , , g')).toBe('r sa ; , g');
+    });
+    test('the dots follow: none under the long swara, one under a ;', () => {
+      expect(lyrics(KN + 'S: s , , r g , , ,\nL: sa . . ri ga . . .')).toEqual(['ಸ . ರಿ ಗ .']);
     });
     test('not across an anga, a phrase end, another speed or a syllable', () => {
-      expect(swaras(KN + 'S: s r g m p d n s , , , r s n d p')).toEqual(['s r g m p d n s ; , r s n d p']);
+      expect(swaras(KN + 'S: s r g m p d n s , , , r s n d p')).toEqual(['s r g m p d n s ; , r s n d p']); // s | ; ,
       expect(swaras(KN + 'S: s r g m p d s , , , r s n d p m')).toEqual(['s r g m p d sa ; r s n d p m']); // sA | ;
-      expect(swaras(KN + 'S: s r g m p d s , , r s n d p m g')).toEqual(['s r g m p d s , , r s n d p m g']); // s , | , : only two
-      expect(swaras(KN + 'S: s- , , , p d n s')).toEqual(['s , ; p d n s']);
-      expect(swaras(KN + 'S: ( s r ) , , , p d n s')).toEqual(['s r , ; p d n s']);
-      expect(swaras(KN + 'S: s , , , p d n s\nL: a b . . e f g h')).toEqual(['s , ; p d n s']);
+      expect(swaras(KN + 'S: s r g m p d s , , r s n d p m g')).toEqual(['s r g m p d sa , r s n d p m g']); // sA | ,
+      expect(swaras(KN + 'S: s r g m p s , , , r s n d p m g')).toEqual(['s r g m p sa , , r s n d p m g']); // sA , | ,
+      expect(swaras(KN + 'S: s- , , , p d n s')).toEqual(['s ; , p d n s']);
+      expect(swaras(KN + 'S: ( s r ) , , , p d n s')).toEqual(['s r ; , p d n s']);
+      expect(swaras(KN + 'S: s , , , p d n s\nL: a b . . e f g h')).toEqual(['s ; , p d n s']);
+      expect(swaras(KN + 'S: s , , p d n s\nL: a . c e f g h')).toEqual(['sa , p d n s']);
+    });
+    test('a dheerga split by a bar is left split', () => {
+      expect(swaras(KN + 'S: s r g m p d n sA s n d p m g r')).toEqual(['s r g m p d n s , s n d p m g r']);
     });
   });
   test('commas with their own syllable, in another speed or after a phrase end are left alone', () => {
