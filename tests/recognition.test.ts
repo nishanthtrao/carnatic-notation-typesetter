@@ -79,7 +79,7 @@ describe('prompt', () => {
       expect(section).toBeGreaterThan(details);
       const names = lines.slice(settings + 1, styling).filter((l) => l.trim()).map((l) => l.split(':')[0]);
       // Layout only when the form can be told; the rest always, in this order
-      expect(names.filter((n) => n !== 'Layout')).toEqual(['Title', 'Language', 'Tala', 'DefaultSpeed', 'AvartanamsPerLine', 'Grouping', 'Spacing', 'SpeedMarks', 'Orientation']);
+      expect(names.filter((n) => n !== 'Layout')).toEqual(['Title', 'Language', 'Tala', 'DefaultSpeed', 'AvartanamsPerLine', 'Grouping', 'JoinCommas', 'Spacing', 'SpeedMarks', 'Orientation']);
       if (names.includes('Layout')) expect(names.indexOf('Layout')).toBe(names.indexOf('Tala') + 1);
       expect(lines).toContain('Orientation: Portrait,25.4mm');
       expect(lines).toContain('SpeedMarks: Below');

@@ -23,10 +23,10 @@ const PREFS = ['SwaraPrefs', 'LyricPrefs', 'HeadingPrefs', 'GamakaPrefs', 'Label
 type PrefsName = (typeof PREFS)[number];
 export type FormName =
   | 'Tala' | 'Gati' | 'Layout' | 'DefaultSpeed' | 'Language' | 'LanguageFont' | 'Heading' | 'Section' | 'Text'
-  | 'SpeedMarks' | 'PhraseEnds' | 'Title' | 'Orientation' | 'Spacing' | 'Grouping' | 'AvartanamsPerLine' | 'SongInfo' | 'SongBreak' | 'LyricGap' | 'Scale' | PrefsName;
+  | 'SpeedMarks' | 'PhraseEnds' | 'Title' | 'Orientation' | 'Spacing' | 'Grouping' | 'JoinCommas' | 'AvartanamsPerLine' | 'SongInfo' | 'SongBreak' | 'LyricGap' | 'Scale' | PrefsName;
 export const FORM_NAMES: FormName[] = [
   'Tala', 'Gati', 'Layout', 'DefaultSpeed', 'Language', 'LanguageFont', 'Heading', 'Section', 'Text',
-  'SpeedMarks', 'PhraseEnds', 'Title', 'Orientation', 'Spacing', 'Grouping', 'AvartanamsPerLine', 'SongInfo', 'SongBreak', 'LyricGap', 'Scale', ...PREFS,
+  'SpeedMarks', 'PhraseEnds', 'Title', 'Orientation', 'Spacing', 'Grouping', 'JoinCommas', 'AvartanamsPerLine', 'SongInfo', 'SongBreak', 'LyricGap', 'Scale', ...PREFS,
 ];
 
 /** Raga, Arohana and Avarohana lines are edited together in the Scale form. */
@@ -231,6 +231,13 @@ function DirectiveForm({ name, value, onClose, onApply }: { name: FormName; valu
       <SimpleForm title="Grouping" label="Gaps between beats" prefix="Grouping: " initial={/^(off|no|hide)$/i.test(value.trim()) ? 'Off' : 'On'}
         options={[['On', 'On — a gap after each beat (default)'], ['Off', 'Off — swaras run on evenly up to the bar']]}
         hint="In capu talas the beats inside an avartanam are set apart by a gap, and in the gitam and varnam layouts every akshara is. Off removes those gaps, so only the bars divide the line. Applies from the next swara line." onClose={onClose} onApply={onApply} footer={footer} />
+    );
+  }
+  if (name === 'JoinCommas') {
+    return (
+      <SimpleForm title="Join commas" label="Two commas in a row" prefix="JoinCommas: " initial={/^(off|no)$/i.test(value.trim()) ? 'Off' : 'On'}
+        options={[['On', 'On — drawn as a semicolon'], ['Off', 'Off — drawn as typed (default)']]}
+        hint="The dots or dashes under the two commas become one as well. Except in English, the first comma after a short swara makes it long, and only the rest are joined: s , , becomes sA , and s , , , becomes sA ;. Commas on two sides of an anga’s end stay apart, and your text is not changed. Applies from the next swara line." onClose={onClose} onApply={onApply} footer={footer} />
     );
   }
   if (name === 'Spacing') {
