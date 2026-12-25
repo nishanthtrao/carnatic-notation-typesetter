@@ -210,6 +210,15 @@ test('every bundled example parses without warnings', () => {
   assert.deepEqual(parser.parse(newSongTemplate).warnings, []);
 });
 
+test('|| in Text and Heading lines is drawn as in the notation, the strokes close together', () => {
+  const html = (src: string) => (parser.parse(src).blocks[0] as HeadingBlock).html;
+  const bar = '<span class="cm-dbar">|<span class="cm-dbar2">|</span></span>';
+  assert.equal(html('Language: Kannada\nText: "nanu || pallavi ||"'), 'ನನು ' + bar + ' ಪಲ್ಲವಿ ' + bar);
+  assert.equal(html('Heading: "a || b",bold'), 'a ' + bar + ' b');
+  assert.equal(html('Text: "a | b"'), 'a | b');
+  assert.equal(html('Text: "[|a|b|]"').includes('cm-dbar'), false); // a table
+});
+
 test('every live example in docs/manual.html parses without warnings', () => {
   const html = readFileSync(new URL('../docs/manual.html', import.meta.url), 'utf8');
   const decode = (x: string) => x.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');

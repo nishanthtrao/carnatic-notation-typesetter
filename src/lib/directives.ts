@@ -42,6 +42,7 @@ export const DIRECTIVES: DirectiveInfo[] = (
     ['SpeedMarks', 'SpeedMarks: above', 'Speed lines above or below', 'rhythm'],
     ['Spacing', 'Spacing: Tight', 'Room between swaras: tight to wide', 'layout'],
     ['Grouping', 'Grouping: Off', 'Gaps between beats inside a bar', 'layout'],
+    ['JoinCommas', 'JoinCommas: On', 'Held swaras: s , , , as sA ;', 'layout'],
     ['PhraseEnds', 'PhraseEnds: Show,10', 'How phrase ends (p-) look', 'rhythm'],
     ['SwaraPrefs', 'SwaraPrefs: 12', 'Swara size and colour', 'look'],
     ['LyricPrefs', 'LyricPrefs: 12', 'Lyric size and colour', 'look'],
@@ -65,7 +66,7 @@ export const GROUP_ORDER: string[] = [
   'S', 'L', 'SmartLyricMode',
   'Tala', 'AvartanamsPerLine', 'DefaultSpeed', 'Gati', 'SpeedMarks', 'PhraseEnds',
   'Language', 'LanguageFont',
-  'Layout', 'Spacing', 'LyricGap', 'Grouping', 'SongBreak', 'LineBreak', 'Pagebreak', 'Orientation',
+  'Layout', 'Spacing', 'LyricGap', 'Grouping', 'JoinCommas', 'SongBreak', 'LineBreak', 'Pagebreak', 'Orientation',
   'SwaraPrefs', 'LyricPrefs', 'GamakaPrefs', 'LabelPrefs', 'HeadingPrefs',
 ];
 
@@ -101,6 +102,7 @@ const VALUE_COMPLETIONS: Record<string, () => string[]> = {
   orientation: () => ['Portrait', 'Landscape', 'Portrait,15mm', 'Portrait,15mm,20mm', 'Landscape,0.5in'],
   spacing: () => ['Tight', 'Normal', 'Wide'],
   grouping: () => ['Off', 'On'],
+  joincommas: () => ['On', 'Off'],
   songinfo: () => ['Composer Right, Raga Left Lines, Tala Left', 'Composer Center, Raga Center TwoLines, Tala Center', 'Composer Right, Raga Left OneLine, Tala Right', 'Composer Left, Raga Left Lines, Tala Left, Size 10'],
   avartanamsperline: () => ['1', '2', '3', '4', 'Default'],
   defaultspeed: () => ['0', '1', '2'],

@@ -21,6 +21,7 @@ import { useInstallPrompt } from '../lib/install';
 import { AboutDialog } from '../dialogs/AboutDialog';
 import { FeedbackDialog } from '../dialogs/FeedbackDialog';
 import { ExamplesDialog } from '../dialogs/ExamplesDialog';
+import { scaleEdit } from '../lib/raga-scale';
 import { NewSongDialog } from '../dialogs/NewSongDialog';
 import { PhotoImportDialog } from '../dialogs/PhotoImportDialog';
 import { SettingsDialog } from '../dialogs/SettingsDialog';
@@ -330,6 +331,7 @@ function Editor({ initial }: { initial: Initial }) {
 
   // ---- commands -------------------------------------------------------------------
   const save = useCallback(async (saveAs = false): Promise<boolean> => {
+    editor.current?.finishLine(); // a raga just typed gets its scale first
     const current = parse(textRef.current);
     if (desk) {
       const r = await desk.saveFile({ text: textRef.current, path: file.current?.path ?? null, saveAs, suggestedName: current.title || 'Untitled' });
@@ -440,8 +442,12 @@ function Editor({ initial }: { initial: Initial }) {
         setLettersCtx(lettersContext(ed.getValue(), ed.lineInfo()));
         setDialog('letters');
       },
-      share: () => setDialog('share'),
+      share: () => {
+        editor.current?.finishLine();
+        setDialog('share');
+      },
       exportPdf: async () => {
+        editor.current?.finishLine();
         update();
         if (!desk) return window.print();
         const base = file.current ? file.current.name.replace(/\.[^.]+$/, '') : parse(textRef.current).title || 'notation';
@@ -449,6 +455,7 @@ function Editor({ initial }: { initial: Initial }) {
         if (r) say('Exported ' + r.name);
       },
       print: () => {
+        editor.current?.finishLine();
         update();
         if (desk) return desk.print();
         requestAnimationFrame(() => {
@@ -595,6 +602,34 @@ function Editor({ initial }: { initial: Initial }) {
     }
   };
 
+  // ---- The raga's scale ---------------------------------------------------------------
+  /** A Raga: line has been typed or changed: write its arohana and avarohana under it. */
+  const onLineDone = (index: number, before: string, earlier: string[]) => {
+    const ed = editor.current;
+    if (!ed) return;
+    const text = ed.getValue();
+    const e = scaleEdit(text, index, before, earlier);
+    if (!e) return;
+    if (e.kind === 'unknown') return toast('“' + e.raga + '” isn’t in the raga list. The arohana and avarohana are still the old raga’s');
+    const li = ed.lineInfo();
+    const cursor = li.start + li.col;
+    const lineStart = (t: string, i: number) => t.split('\n').slice(0, i).reduce((n, l) => n + l.length + 1, 0);
+    const top = ed.scrollTop;
+    const old = text.slice(e.start, e.end);
+    ed.replaceRange(e.start, e.end, e.text);
+    // the cursor stays in the words it was in, and the text where it was on screen
+    if (cursor <= e.start) ed.select(cursor);
+    else if (cursor > e.end || e.kind === 'added') ed.select(cursor + e.text.length - old.length);
+    else ed.select(lineStart(ed.getValue(), li.index) + Math.min(li.col, ed.getValue().split('\n')[li.index].length)); // in the scale itself
+    ed.scrollTop = top;
+    toast(e.kind === 'added' ? 'Added ' + e.raga + '’s arohana and avarohana' : 'Arohana and avarohana changed to ' + e.raga + '’s', {
+      label: 'Undo',
+      run: () => {
+        if (ed.getValue().slice(e.start, e.start + e.text.length) === e.text) ed.replaceRange(e.start, e.start + e.text.length, old);
+      },
+    });
+  };
+
   // ---- Assist ------------------------------------------------------------------------
   /** Language and font lines in effect at `pos`, so the Scale preview uses the document's script. */
   const languageContext = (text: string, pos: number) =>
@@ -657,7 +692,7 @@ function Editor({ initial }: { initial: Initial }) {
             </div>
           </div>
           <div className="segmented view-switch" data-tour="view" role="tablist" aria-label="Show">
-            <button type="button" role="tab" aria-selected={view === 'notation'} onClick={() => setView('notation')}>Notation</button>
+            <button type="button" role="tab" aria-selected={view === 'notation'} onClick={() => { editor.current?.finishLine(); setView('notation'); }}>Notation</button>
             <button type="button" role="tab" aria-selected={view === 'text'} onClick={() => setView('text')}>Text</button>
           </div>
           <Toolbar desktop={!!desk} onCommand={(c: Command) => {
@@ -762,6 +797,7 @@ function Editor({ initial }: { initial: Initial }) {
                 onInput={onInput}
                 onShortcut={(cmd) => commands[cmd]()}
                 onCursorLine={setEditLine}
+                onLineDone={onLineDone}
                 onPasteRefused={() => say('That’s more text than a song needs, so it wasn’t added')}
                 onPasteConverted={({ start, original, converted, scriptName, languageWord }) => {
                   const ed = editor.current!;

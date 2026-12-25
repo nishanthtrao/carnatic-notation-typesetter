@@ -21,6 +21,8 @@ export interface EditorHandle {
   /** Replace a range as if typed (undoable where the browser allows). */
   replaceRange(start: number, end: number, text: string): void;
   insertAtCursor(text: string): void;
+  /** Treat the line being typed as finished (see onLineDone), e.g. before the text is hidden. */
+  finishLine(): void;
   lineInfo(): LineInfo;
   goToLine(n: number): void;
   /** Put the cursor (or a selection) here. */
@@ -45,6 +47,9 @@ interface Props {
   onShortcut: (cmd: 'update' | 'save' | 'saveAs' | 'letters') => void;
   /** the S: line being edited (the one above, for an L: line), or null; for the preview to follow */
   onCursorLine?: (line: number | null) => void;
+  /** the cursor has left a line that was typed or changed: its index, what it said before ('' if it
+      was emptied and typed again), and what changed lines of this text said earlier */
+  onLineDone?: (index: number, before: string, earlier: string[]) => void;
   /** pasted Indian-script text was converted; original kept for "Keep original" */
   /** a paste that would make the text bigger than a song can be */
   onPasteRefused?: () => void;
@@ -58,7 +63,7 @@ const KEYS: [string, string, string?][] = [
   ['S:', '\nS: '], ['L:', '\nL: '],
 ];
 
-export const NotationEditor = forwardRef<EditorHandle, Props>(function NotationEditor({ initialValue, issues = [], onIssue, onInput, onShortcut, onPasteConverted, onPasteRefused, onCursorLine }, ref) {
+export const NotationEditor = forwardRef<EditorHandle, Props>(function NotationEditor({ initialValue, issues = [], onIssue, onInput, onShortcut, onPasteConverted, onPasteRefused, onCursorLine, onLineDone }, ref) {
   const ta = useRef<HTMLTextAreaElement>(null);
   const hl = useRef<HTMLPreElement>(null);
   const gutter = useRef<HTMLDivElement>(null);
@@ -83,6 +88,54 @@ export const NotationEditor = forwardRef<EditorHandle, Props>(function NotationE
     if (owner === reported.current) return;
     reported.current = owner;
     cursorCb.current(owner);
+  };
+
+  // The line the cursor is in, and what it said when the cursor came to it.
+  const lineDone = useRef(onLineDone);
+  lineDone.current = onLineDone;
+  const entered = useRef<{ index: number; text: string; emptied?: boolean } | null>(null);
+  const earlier = useRef<string[]>([]);
+  /** Another text: nothing in it has been typed yet. */
+  const forgetLines = () => {
+    entered.current = null;
+    earlier.current = [];
+  };
+  const enter = () => {
+    const el = ta.current!;
+    const index = el.value.slice(0, el.selectionStart).split('\n').length - 1;
+    entered.current = { index, text: el.value.split('\n')[index] };
+  };
+  const finishLine = () => {
+    const el = ta.current;
+    const was = entered.current;
+    if (!el || !was) return;
+    const now = el.value.split('\n')[was.index];
+    enter();
+    if (now === undefined || (now === was.text && !was.emptied)) return;
+    if (!earlier.current.includes(was.text)) earlier.current = [...earlier.current, was.text].slice(-200);
+    lineDone.current?.(was.index, was.emptied ? '' : was.text, earlier.current);
+    enter(); // the handler may have added lines
+  };
+  /** Note the line about to be changed, e.g. by typing over selected words; not while another waits to be finished. */
+  const noteLine = () => {
+    const el = ta.current;
+    const was = entered.current;
+    if (el && (!was || (!was.emptied && el.value.split('\n')[was.index] === was.text))) enter();
+  };
+  useEffect(() => {
+    const el = ta.current;
+    if (!el) return;
+    el.addEventListener('beforeinput', noteLine);
+    return () => el.removeEventListener('beforeinput', noteLine);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const checkLineDone = () => {
+    const el = ta.current;
+    if (!el) return;
+    if (!entered.current) return enter();
+    if (el.selectionStart !== el.selectionEnd) return noteLine(); // still selecting
+    if (el.value.slice(0, el.selectionStart).split('\n').length - 1 !== entered.current.index) finishLine();
+    else if (!lineInfo().text) entered.current.emptied = true; // what is typed next is new
   };
 
   // Syntax colours: the text is drawn again, coloured, in a <pre> behind the
@@ -141,6 +194,7 @@ export const NotationEditor = forwardRef<EditorHandle, Props>(function NotationE
   const shownLine = useRef(0);
   const markCurrent = () => {
     reportLine();
+    checkLineDone();
     const n = currentLine();
     if (n === shownLine.current || !numbers.current) return;
     numbers.current.querySelector('.cur')?.classList.remove('cur');
@@ -276,6 +330,7 @@ export const NotationEditor = forwardRef<EditorHandle, Props>(function NotationE
 
   const replaceRange = (start: number, end: number, text: string) => {
     const el = ta.current!;
+    if (start === 0 && end === el.value.length) forgetLines();
     el.focus();
     el.setSelectionRange(start, end);
     // execCommand keeps the browser's undo history; fall back if unsupported
@@ -297,6 +352,7 @@ export const NotationEditor = forwardRef<EditorHandle, Props>(function NotationE
     setValue: (text) => {
       ta.current!.value = text;
       ta.current!.scrollTop = 0;
+      forgetLines();
       paint();
     },
     replaceRange,
@@ -307,6 +363,7 @@ export const NotationEditor = forwardRef<EditorHandle, Props>(function NotationE
       const needsSpace = /^[srgmpdn,;()|_]/.test(text) && before && !/[\s(]$/.test(before);
       replaceRange(a, el.selectionEnd, (needsSpace ? ' ' : '') + text);
     },
+    finishLine,
     lineInfo,
     goToLine: (n) => {
       const el = ta.current!;
@@ -431,6 +488,18 @@ export const NotationEditor = forwardRef<EditorHandle, Props>(function NotationE
         onBlur={(e) => {
           if (e.relatedTarget) hideTip();
           reportLine(false);
+          // clicking away finishes the line too. Not on touch screens, where going back to
+          // the text for a moment could bring the keyboard up again.
+          if (!window.matchMedia?.('(pointer: fine)').matches) return;
+          window.setTimeout(() => {
+            const el = ta.current;
+            const to = document.activeElement as HTMLElement | null;
+            if (!el || to === el || !document.hasFocus() || document.querySelector('dialog[open], [role="menu"]')) return;
+            finishLine();
+            if (document.activeElement !== el) return;
+            if (to && to !== document.body) to.focus({ preventScroll: true });
+            else el.blur();
+          }, 0);
         }}
         onDrop={(e) => {
           // dropped text is held to the same limit as pasted text (files go to the window's handler)

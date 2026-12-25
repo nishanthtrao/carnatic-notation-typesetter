@@ -17,6 +17,7 @@ test('lyrics, directives by group, strings and numbers, comments', () => {
   expect(classes(highlight('Tala: Adi'))[0]).toBe('kw-rhythm:Tala');
   expect(classes(highlight('Language: Kannada'))[0]).toBe('kw-script:Language');
   expect(classes(highlight('SwaraPrefs: 12,red'))).toContain('number:12');
+  expect(classes(highlight('LabelPrefs: #7a1f1f,Italic'))).toContain('number:#7a1f1f'); // a colour code in one piece
   expect(classes(highlight('Heading: "pallavi",bold'))).toContain('string:"pallavi"');
   expect(classes(highlight('Arohana: s r2 g3'))).toEqual(['kw-song:Arohana', 'colon::', 'swara:s', 'swara:r2', 'swara:g3']);
   expect(classes(highlight('# a note'))).toEqual(['comment:# a note']);

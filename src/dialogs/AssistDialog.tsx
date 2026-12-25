@@ -6,6 +6,8 @@ import { splitRagaNames } from '../engine/ragaNames';
 const LANG_WORD: Record<string, string> = { english: 'English', kannada: 'Kannada', telugu: 'Telugu', tamil: 'Tamil', malayalam: 'Malayalam', devanagari: 'Sanskrit' };
 import { RagaPicker } from './RagaPicker';
 import type { Raga } from '../lib/ragas';
+import { isScaleOf, scaleOf } from '../lib/raga-scale';
+import { LABEL_COLOR, LYRIC_COLOR } from '../engine/heading';
 import { Modal } from '../components/Modal';
 import { FONT_STYLES, normaliseLang, parse, parseTala, parseFontStyle, parseGati, parseHeading, parseMargin, parseMargins, writeMargins, DEFAULT_MARGIN, render, styleFamilies, swaraSample, SWARA_RE, transliterate, type FontStyle, type Lang } from '../engine';
 import { Icon } from '../components/Icons';
@@ -21,10 +23,10 @@ const PREFS = ['SwaraPrefs', 'LyricPrefs', 'HeadingPrefs', 'GamakaPrefs', 'Label
 type PrefsName = (typeof PREFS)[number];
 export type FormName =
   | 'Tala' | 'Gati' | 'Layout' | 'DefaultSpeed' | 'Language' | 'LanguageFont' | 'Heading' | 'Section' | 'Text'
-  | 'SpeedMarks' | 'PhraseEnds' | 'Title' | 'Orientation' | 'Spacing' | 'Grouping' | 'AvartanamsPerLine' | 'SongInfo' | 'SongBreak' | 'LyricGap' | 'Scale' | PrefsName;
+  | 'SpeedMarks' | 'PhraseEnds' | 'Title' | 'Orientation' | 'Spacing' | 'Grouping' | 'JoinCommas' | 'AvartanamsPerLine' | 'SongInfo' | 'SongBreak' | 'LyricGap' | 'Scale' | PrefsName;
 export const FORM_NAMES: FormName[] = [
   'Tala', 'Gati', 'Layout', 'DefaultSpeed', 'Language', 'LanguageFont', 'Heading', 'Section', 'Text',
-  'SpeedMarks', 'PhraseEnds', 'Title', 'Orientation', 'Spacing', 'Grouping', 'AvartanamsPerLine', 'SongInfo', 'SongBreak', 'LyricGap', 'Scale', ...PREFS,
+  'SpeedMarks', 'PhraseEnds', 'Title', 'Orientation', 'Spacing', 'Grouping', 'JoinCommas', 'AvartanamsPerLine', 'SongInfo', 'SongBreak', 'LyricGap', 'Scale', ...PREFS,
 ];
 
 /** Raga, Arohana and Avarohana lines are edited together in the Scale form. */
@@ -152,7 +154,7 @@ export function AssistDialog({ mode, onClose, onApply, onChooseForm, currentLine
     <Untouched key={mode.name + mode.value} existing={!!mode.value.trim()} onClose={onClose}>
       {(apply) =>
         mode.name === 'Scale' ? (
-          <ScaleForm value={mode.value} line={mode.line ?? mode.value} context={mode.context || ''} onClose={onClose} onApply={(t) => apply(() => onApply(t, false))} />
+          <ScaleForm value={mode.value} line={mode.line ?? mode.value} context={mode.context || ''} onClose={onClose} onApply={(t, filledIn) => (filledIn ? onApply(t, false) : apply(() => onApply(t, false)))} />
         ) : (
           <DirectiveForm name={mode.name} value={mode.value} onClose={onClose} onApply={(t) => apply(() => onApply(t, false))} />
         )
@@ -229,6 +231,13 @@ function DirectiveForm({ name, value, onClose, onApply }: { name: FormName; valu
       <SimpleForm title="Grouping" label="Gaps between beats" prefix="Grouping: " initial={/^(off|no|hide)$/i.test(value.trim()) ? 'Off' : 'On'}
         options={[['On', 'On — a gap after each beat (default)'], ['Off', 'Off — swaras run on evenly up to the bar']]}
         hint="In capu talas the beats inside an avartanam are set apart by a gap, and in the gitam and varnam layouts every akshara is. Off removes those gaps, so only the bars divide the line. Applies from the next swara line." onClose={onClose} onApply={onApply} footer={footer} />
+    );
+  }
+  if (name === 'JoinCommas') {
+    return (
+      <SimpleForm title="Join commas" label="Commas after a swara" prefix="JoinCommas: " initial={/^(off|no)$/i.test(value.trim()) ? 'Off' : 'On'}
+        options={[['On', 'On — drawn as long swaras and semicolons'], ['Off', 'Off — drawn as typed (default)']]}
+        hint="The first comma after a short swara makes it long, and the rest are joined in pairs: s , , becomes sA , and s , , , becomes sA ;. In English the swara stays short: s , ;. Nothing is joined across an anga’s end, and your text is not changed. Applies from the next swara line." onClose={onClose} onApply={onApply} footer={footer} />
     );
   }
   if (name === 'Spacing') {
@@ -438,6 +447,8 @@ function TitleForm({ value, onClose, onApply, footer }: FormProps) {
  * lyric, gamaka and label sizes are measured against a 10pt swara, so these reproduce the usual look) */
 const PREFS_DEFAULT_PT: Record<PrefsName, string> = { SwaraPrefs: '11', LyricPrefs: '9.5', HeadingPrefs: '10.5', GamakaPrefs: '8', LabelPrefs: '10' };
 
+/** The colours used when none is chosen (notation.css). */
+const PREFS_DEFAULT_COLOR: Record<PrefsName, string> = { SwaraPrefs: '#000000', LyricPrefs: LYRIC_COLOR, HeadingPrefs: '#1a1a1a', GamakaPrefs: '#000000', LabelPrefs: LABEL_COLOR };
 const PREFS_INFO: Record<PrefsName, { title: string; what: string }> = {
   SwaraPrefs: { title: 'Swara size and colour', what: 'swaras' },
   LyricPrefs: { title: 'Lyric size and colour', what: 'lyrics' },
@@ -465,7 +476,7 @@ function PrefsForm({ name, value, onClose, onApply, footer }: FormProps & { name
   const colorIn = joined || parts.find((p) => !/^\d+(\.\d+)?$/.test(p) && !/^\d/.test(p)) || '';
   const [size, setSize] = useState(sizeIn);
   const [useColor, setUseColor] = useState(!!colorIn && !!toHex(colorIn));
-  const [color, setColor] = useState(toHex(colorIn) || (name === 'LyricPrefs' ? '#1f3f99' : name === 'LabelPrefs' ? '#7a1f1f' : '#222222'));
+  const [color, setColor] = useState(toHex(colorIn) || PREFS_DEFAULT_COLOR[name]);
   const [colorTouched, setColorTouched] = useState(false);
   const isLabel = name === 'LabelPrefs';
   // a new LabelPrefs starts as the numbers look now (italic); an existing one shows what it says
@@ -1059,15 +1070,22 @@ function ScalePreview({ text }: { text: string }) {
   return <div ref={el} className="scale-preview" aria-label="Preview" />;
 }
 
-function ScaleForm({ value, line, context, onClose, onApply }: { value: string; line: string; context: string; onClose: () => void; onApply: (t: string) => void }) {
+/** onApply's second argument: the scale was filled in for them, so OK counts even if they touched nothing. */
+function ScaleForm({ value, line, context, onClose, onApply }: { value: string; line: string; context: string; onClose: () => void; onApply: (t: string, filledIn: boolean) => void }) {
   const lines = value.split('\n');
   const find = (re: RegExp) => (lines.find((l) => re.test(l)) || '').replace(/^[^:]*:\s*/, '').trim();
   // the raga's name; names given for other languages (", Kannada nATakuriMji") are kept as they are
   const ragaLine = find(/^\s*raga(m)?\s*:/i);
   const ragaExtras = Object.entries(splitRagaNames(ragaLine).names).map(([l, n]) => ', ' + LANG_WORD[l] + ' ' + n).join('');
   const [raga, setRaga] = useState(splitRagaNames(ragaLine).name);
-  const [aro, setAro] = useState(find(/^\s*arohana(m)?\s*:/i));
-  const [ava, setAva] = useState(find(/^\s*avarohana(m)?\s*:/i));
+  const givenAro = find(/^\s*arohana(m)?\s*:/i);
+  const givenAva = find(/^\s*avarohana(m)?\s*:/i);
+  // a raga with no scale yet starts with the one in the raga list
+  const [filled, setFilled] = useState(() => (givenAro || givenAva ? null : scaleOf(raga)));
+  const [aro, setAro] = useState(givenAro || (filled?.aro ?? ''));
+  const [ava, setAva] = useState(givenAva || (filled?.ava ?? ''));
+  const scaleFor = useRef(scaleOf(raga)); // the raga the name field last meant
+  const known = useRef([scaleFor.current]); // and every one it has meant
   const [target, setTarget] = useState<'aro' | 'ava'>(/^\s*avarohana/i.test(line) ? 'ava' : 'aro');
   const [octave, setOctave] = useState<Octave>('middle');
   const aroRef = useRef<HTMLInputElement>(null);
@@ -1094,7 +1112,21 @@ function ScaleForm({ value, line, context, onClose, onApply }: { value: string; 
     setAva(aro.trim().split(/\s+/).filter(Boolean).reverse().join(' '));
     setTarget('ava');
   };
+  /** Another raga's name typed: bring its scale too, unless the scale here is their own. */
+  const nameDone = () => {
+    const was = scaleFor.current;
+    const r = scaleOf(raga);
+    scaleFor.current = r;
+    known.current.push(r);
+    if (!r || r.name === was?.name || !((!aro.trim() && !ava.trim()) || known.current.some((k) => k !== r && isScaleOf(k, aro, ava)))) return;
+    setFilled(r);
+    setAro(r.aro);
+    setAva(r.ava);
+  };
   const choosePreset = (r: Raga) => {
+    scaleFor.current = scaleOf(r.typed);
+    known.current.push(scaleFor.current);
+    setFilled(null); // the search box says it itself
     setRaga(r.typed);
     setAro(r.aro);
     setAva(r.ava);
@@ -1109,7 +1141,7 @@ function ScaleForm({ value, line, context, onClose, onApply }: { value: string; 
       footer={
         <>
           <button type="button" onClick={onClose}>Cancel</button>
-          <button type="button" className="primary" disabled={!ok} onClick={() => ok && onApply(output)}>OK</button>
+          <button type="button" className="primary" disabled={!ok} onClick={() => ok && onApply(output, !!filled)}>OK</button>
         </>
       }
     >
@@ -1118,7 +1150,10 @@ function ScaleForm({ value, line, context, onClose, onApply }: { value: string; 
           <RagaPicker onPick={choosePreset} />
         </Field>
         <Field id="a-sc-raga" label="Raga name">
-          <input id="a-sc-raga" type="text" value={raga} placeholder="optional, e.g. kAnaDa" onChange={(e) => setRaga(e.target.value)} />
+          <div className="raga-field">
+            <input id="a-sc-raga" type="text" value={raga} placeholder="optional, e.g. kAnaDa" onChange={(e) => setRaga(e.target.value)} onBlur={nameDone} />
+            {filled && <p className="hint raga-note">Filled in from {filled.name}. Schools differ on some ragas: change the scale below if yours is different.</p>}
+          </div>
         </Field>
         <Field id="a-sc-aro" label="Ārōhaṇam">
           <input

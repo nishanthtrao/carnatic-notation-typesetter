@@ -48,12 +48,12 @@ function lyricValue(v: string): string {
   return out;
 }
 
-/** Any other directive's value: "strings", numbers, and the words between. */
+/** Any other directive's value: "strings", numbers and #colours, and the words between. */
 function plainValue(v: string): string {
   let out = '';
-  for (const part of v.match(/"[^"]*"?|-?\d+(?:\.\d+)?(?![A-Za-z])|[,]|[^",\d]+|./g) || []) {
+  for (const part of v.match(/"[^"]*"?|#[0-9a-f]{3,8}(?![A-Za-z\d])|-?\d+(?:\.\d+)?(?![A-Za-z])|[,]|[^",\d#]+|./gi) || []) {
     if (part[0] === '"') out += span('string', part);
-    else if (/^-?\d/.test(part)) out += span('number', part);
+    else if (/^(-?\d|#.)/.test(part)) out += span('number', part);
     else if (part === ',') out += span('punct', part);
     else out += span('value', part);
   }

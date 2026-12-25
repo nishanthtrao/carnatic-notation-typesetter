@@ -79,7 +79,7 @@ html.glass .recover-bar {
     inset 0 0 0 0.5px var(--glass-rim),
     var(--glass-shadow);
 }
-html.glass .preview-scroll { padding-top: calc(var(--tb-h, 64px) + 16px); }
+html.glass .preview-pane .preview-scroll { padding-top: calc(var(--tb-h, 64px) + 16px); }
 /* the editor starts below the toolbar when it is at the top: side by side, or on its own on a phone */
 html.glass .layout-side .editor-pane { padding-top: var(--tb-h, 64px); }
 @media (max-width: 760px) {

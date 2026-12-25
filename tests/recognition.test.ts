@@ -1,11 +1,13 @@
 // Photo-reader tests with simulated AI services — run with: npm test
 // SPDX-License-Identifier: GPL-2.0-only
+import { LABEL_COLOR, LYRIC_COLOR } from '../src/engine/heading';
+import type { StaffBlock } from '../src/engine/types';
 import { describe, expect, test } from 'vitest';
 import { parse } from '../src/engine/parser';
 import { checkReply, extractReply, recognizeNotation, RecognitionError } from '../src/recognition/recognize';
 import { estimateCost, explainError, listModels, PROVIDERS, readReply, type ApiProviderId } from '../src/recognition/providers';
 import { checkCycles } from '../src/recognition/cycles';
-import { chatAppPrompt, chatRepairPrompt, SYSTEM_PROMPT, userInstruction } from '../src/recognition/prompt';
+import { chatAppPrompt, chatRepairPrompt, SYSTEM_PROMPT, userInstruction, repairInstruction } from '../src/recognition/prompt';
 import { decodeKeys, encodeKeys } from '../src/recognition/settings';
 import type { PreparedImage } from '../src/recognition/image';
 
@@ -50,6 +52,8 @@ function fakeFetch(replies: { status?: number; text?: string; error?: string }[]
   return { fn, calls };
 }
 
+const STYLING = ['LanguageFont: All,Serif', 'SwaraPrefs: black', 'GamakaPrefs: black', 'LyricPrefs: #23408e', 'LabelPrefs: #7a1f1f,Italic', 'HeadingPrefs: #1a1a1a'];
+
 describe('prompt', () => {
   test('every worked example in the system prompt is valid input that adds up', () => {
     const blocks = [...SYSTEM_PROMPT.matchAll(/# Example[^\n]*\n<notation>\n([\s\S]*?)<\/notation>/g)].map((m) => m[1]);
@@ -60,19 +64,22 @@ describe('prompt', () => {
       expect(b).not.toMatch(/SmartLyricMode/);
     }
   });
-  test('the examples follow the three-part layout the prompt asks for', () => {
+  test('the examples follow the four-part layout the prompt asks for', () => {
     const blocks = [...SYSTEM_PROMPT.matchAll(/# Example[^\n]*\n<notation>\n([\s\S]*?)<\/notation>/g)].map((m) => m[1]);
     for (const b of blocks) {
       const lines = b.split('\n');
       const settings = lines.indexOf('# ── Settings: these apply to everything below ──');
+      const styling = lines.indexOf('# ── Styling: fonts and colours ──');
       const details = lines.indexOf('# ── Title and song details ──');
       const section = lines.findIndex((l, i) => i > details && /^# ── .+ ──$/.test(l));
       expect(settings).toBe(0);
-      expect(details).toBeGreaterThan(settings);
+      expect(styling).toBeGreaterThan(settings);
+      expect(details).toBeGreaterThan(styling);
+      expect(lines.slice(styling + 1, details).filter((l) => l.trim())).toEqual(STYLING);
       expect(section).toBeGreaterThan(details);
-      const names = lines.slice(settings + 1, details).filter((l) => l.trim()).map((l) => l.split(':')[0]);
+      const names = lines.slice(settings + 1, styling).filter((l) => l.trim()).map((l) => l.split(':')[0]);
       // Layout only when the form can be told; the rest always, in this order
-      expect(names.filter((n) => n !== 'Layout')).toEqual(['Title', 'Language', 'Tala', 'DefaultSpeed', 'AvartanamsPerLine', 'Grouping', 'Spacing', 'SpeedMarks', 'Orientation']);
+      expect(names.filter((n) => n !== 'Layout')).toEqual(['Title', 'Language', 'Tala', 'DefaultSpeed', 'AvartanamsPerLine', 'Grouping', 'JoinCommas', 'Spacing', 'SpeedMarks', 'Orientation']);
       if (names.includes('Layout')) expect(names.indexOf('Layout')).toBe(names.indexOf('Tala') + 1);
       expect(lines).toContain('Orientation: Portrait,25.4mm');
       expect(lines).toContain('SpeedMarks: Below');
@@ -83,6 +90,22 @@ describe('prompt', () => {
       // Song details carry real values only: no empty or placeholder lines.
       for (const l of lines.slice(details + 1, section)) expect(l).not.toMatch(/^(Raga|Composer|Arohana|Avarohana):\s*$/);
     }
+  });
+  test('the instructions give the same styling lines as the examples', () => {
+    const part = SYSTEM_PROMPT.split('## Part 2: styling')[1].split('## Part 3')[0];
+    expect(part.split('\n').filter((l) => l.startsWith('  ')).map((l) => l.trim().split(/ {2,}/)[0])).toEqual(STYLING);
+  });
+  test('the styling lines are the usual look, spelled out', () => {
+    const song = 'Language: Kannada\nHeading: "x",bold\nRaga: mOhanam\nS: "1)" s r g~ m\nL: a b c d';
+    const staff = (src: string) => parse(src).blocks.find((b) => b.type === 'staff') as StaffBlock;
+    const styled = staff(STYLING.join('\n') + '\n' + song);
+    expect(styled.prefs).toEqual({ swara: { color: 'black' }, gamaka: { color: 'black' }, lyric: { color: LYRIC_COLOR }, label: { color: LABEL_COLOR, bold: false, italic: true, underline: false } });
+  });
+  test('the request for corrections never suggests SmartLyricMode', () => {
+    const w = parse('Tala: Adi\nS: s r g\nL: a b').warnings.map((x) => x.message);
+    expect(w.join()).toMatch(/SmartLyricMode/); // advice for people typing
+    expect(repairInstruction(w)).toMatch(/Lyric line has 2 entries/);
+    expect(repairInstruction(w)).not.toMatch(/SmartLyricMode/);
   });
   test('hints are passed on', () => {
     const t = userInstruction({ script: 'telugu', tala: 'Rupaka', raga: 'mOhanam', notes: 'dashes are commas' }, 2);

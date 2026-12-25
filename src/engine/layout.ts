@@ -11,6 +11,7 @@
  * that render.ts lines up across rows.
  */
 import type { Gap, InlineMark, Interval, Marker, NoteEvent, Row, SpeedGroup, StaffBlock } from './types';
+import { DHIRGHA } from './types';
 
 export const EPS = 1e-6;
 
@@ -184,6 +185,81 @@ export function splitAcrossBars(seg: Segment): void {
   seg.events = out;
 }
 
+/**
+ * Times a note or pause must not be joined across: every anga's end (drawn or not), line
+ * starts, labels, and the beats when their marks are shown over the swaras, so each mark stays
+ * over its own note. The tala decides: a | typed where it has no anga's end is for the reader
+ * of the text only, except in Tala: Manual, where the typed bars are the bars.
+ */
+function joinStops(seg: Segment, bounds: number[]): number[] {
+  const out = [...bounds, ...seg.markers.map((mk) => mk.t), ...seg.labels.map((l) => l.t)];
+  const tala = seg.tala;
+  if (tala?.segments && tala.beats > 0) {
+    for (let a = 0; a * tala.beats < seg.time - EPS; a++) {
+      let acc = 0;
+      for (const sgm of tala.segments) {
+        if (tala.inlineMarkers) for (let k = 1; k < sgm - EPS; k++) out.push(a * tala.beats + acc + k);
+        out.push(a * tala.beats + (acc += sgm));
+      }
+    }
+  }
+  return uniqSorted(out);
+}
+
+const HELD = /^[.\-–—]?$/; // a lyric entry that only holds the syllable before it: a dot, a dash or nothing
+
+/**
+ * JoinCommas: On. Two commas in a row are drawn as one ; and the dots or dashes under
+ * them as one. It runs after splitAcrossBars, and nothing is joined across an anga's end,
+ * so r | , stays r | , there. A comma with a syllable of its own,
+ * after a phrase end or at another speed is left as it is.
+ *
+ * Except in English, the first comma after a short swara makes it dhirgha, and only the
+ * commas after it are paired: s , is sA; s , , is sA ,; s , , , is sA ;; s , , , , is sA ; ,.
+ * In English the swara stays short, and of an odd number the first comma stays: s , ;.
+ */
+function joinCommas(seg: Segment, bounds: number[]): void {
+  const stops = joinStops(seg, bounds);
+  const comma = (ev?: NoteEvent) => !!ev && ev.kind === 'karvai' && ev.text === ',';
+  /** Can the comma b be drawn as part of a, the note or comma before it? */
+  const holds = (a: NoteEvent, b: NoteEvent) =>
+    !a.phraseEnd && Math.abs(a.dur - b.dur) < EPS &&
+    a.path.length === b.path.length && a.path.every((id, k) => id === b.path[k]) &&
+    b.lyrics.every((l) => !l || HELD.test(l.text)) &&
+    !(stops[firstAfter(stops, a.t + EPS)] < b.t + b.dur - EPS); // no stop inside the pair
+  const joins = (a: NoteEvent, b?: NoteEvent) => comma(a) && comma(b) && holds(a, b!);
+  const out: NoteEvent[] = [];
+  let script: string = seg.events.find((ev) => ev.lang)?.lang?.lang ?? 'english'; // of the last swara
+  for (let i = 0; i < seg.events.length; ) {
+    let n = 1;
+    while (joins(seg.events[i + n - 1], seg.events[i + n])) n++;
+    const run = seg.events.slice(i, i + n);
+    i += n;
+    const held = out[out.length - 1];
+    const english = (held?.lang?.lang ?? script) === 'english';
+    if (held?.lang) script = held.lang.lang;
+    if (comma(run[0]) && held?.kind === 'swara' && !held.long) {
+      if (english) {
+        if (n % 2) out.push(run.shift()!); // also just after an anga's end: r | , ;
+      } else if (holds(held, run[0])) {
+        const { phraseEnd, phraseLen } = run.shift()!;
+        out[out.length - 1] = { ...held, long: true, display: DHIRGHA[held.note!], dur: held.dur * 2, phraseEnd, phraseLen };
+      }
+    }
+    for (let k = 0; k < run.length; k += 2) {
+      const a = run[k];
+      const b = run[k + 1];
+      if (!b) {
+        out.push(a);
+        continue;
+      }
+      const lyrics = Array.from({ length: Math.max(a.lyrics.length, b.lyrics.length) }, (_, li) => (a.lyrics[li]?.text ? a.lyrics[li] : b.lyrics[li] ?? a.lyrics[li]));
+      out.push({ ...a, text: ';', dur: a.dur + b.dur, lyrics, phraseEnd: b.phraseEnd, phraseLen: b.phraseLen });
+    }
+  }
+  seg.events = out;
+}
+
 export function layoutSegment(seg: Segment): void {
   const tala = seg.tala && seg.tala.segments ? seg.tala : null;
   const manual = seg.tala ? seg.tala.manual : 0;
@@ -194,6 +270,7 @@ export function layoutSegment(seg: Segment): void {
   splitAcrossBars(seg);
 
   const bounds = rowBounds(seg);
+  if (seg.joinCommas) joinCommas(seg, bounds);
   const showPhrase = seg.phraseEnds.style !== 'hide' || seg.phraseEnds.space > 0;
   const gapLayout = seg.layout === 'gitam' || seg.layout === 'varnam';
 
