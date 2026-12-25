@@ -42,7 +42,7 @@ export const DIRECTIVES: DirectiveInfo[] = (
     ['SpeedMarks', 'SpeedMarks: above', 'Speed lines above or below', 'rhythm'],
     ['Spacing', 'Spacing: Tight', 'Room between swaras: tight to wide', 'layout'],
     ['Grouping', 'Grouping: Off', 'Gaps between beats inside a bar', 'layout'],
-    ['JoinCommas', 'JoinCommas: On', 'Held swaras: s , , , as sA ;', 'layout'],
+    ['CommasToDheerga', 'CommasToDheerga: On', 'Draw s , , , as sA ;', 'layout'],
     ['PhraseEnds', 'PhraseEnds: Show,10', 'How phrase ends (p-) look', 'rhythm'],
     ['SwaraPrefs', 'SwaraPrefs: 12', 'Swara size and colour', 'look'],
     ['LyricPrefs', 'LyricPrefs: 12', 'Lyric size and colour', 'look'],
@@ -60,13 +60,23 @@ export const DIRECTIVES: DirectiveInfo[] = (
   ] as [string, string, string, GroupId][]
 ).map(([name, template, help, group]) => ({ name, template, help, group }));
 
+/** Names a directive had before, in lower case; they still work. */
+const OLD_NAMES: Record<string, string> = { joincommas: 'CommasToDheerga' };
+
+/** The directive with this name, in any case, or with this old name. */
+export function directiveNamed(name: string) {
+  const key = name.toLowerCase();
+  const now = (OLD_NAMES[key] ?? key).toLowerCase();
+  return DIRECTIVES.find((d) => d.name.toLowerCase() === now);
+}
+
 /** The order directives are shown in within each Assist group. */
 export const GROUP_ORDER: string[] = [
   'Title', 'Heading', 'Section', 'Text', 'Raga', 'Arohana', 'Avarohana', 'Composer', 'SongInfo',
   'S', 'L', 'SmartLyricMode',
   'Tala', 'AvartanamsPerLine', 'DefaultSpeed', 'Gati', 'SpeedMarks', 'PhraseEnds',
   'Language', 'LanguageFont',
-  'Layout', 'Spacing', 'LyricGap', 'Grouping', 'JoinCommas', 'SongBreak', 'LineBreak', 'Pagebreak', 'Orientation',
+  'Layout', 'Spacing', 'LyricGap', 'Grouping', 'CommasToDheerga', 'SongBreak', 'LineBreak', 'Pagebreak', 'Orientation',
   'SwaraPrefs', 'LyricPrefs', 'GamakaPrefs', 'LabelPrefs', 'HeadingPrefs',
 ];
 
@@ -102,6 +112,7 @@ const VALUE_COMPLETIONS: Record<string, () => string[]> = {
   orientation: () => ['Portrait', 'Landscape', 'Portrait,15mm', 'Portrait,15mm,20mm', 'Landscape,0.5in'],
   spacing: () => ['Tight', 'Normal', 'Wide'],
   grouping: () => ['Off', 'On'],
+  commastodheerga: () => ['On', 'Off'],
   joincommas: () => ['On', 'Off'],
   songinfo: () => ['Composer Right, Raga Left Lines, Tala Left', 'Composer Center, Raga Center TwoLines, Tala Center', 'Composer Right, Raga Left OneLine, Tala Right', 'Composer Left, Raga Left Lines, Tala Left, Size 10'],
   avartanamsperline: () => ['1', '2', '3', '4', 'Default'],

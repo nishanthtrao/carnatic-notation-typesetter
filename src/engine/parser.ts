@@ -182,7 +182,7 @@ interface State {
   compact: boolean;
   spacing: number;
   grouping: boolean;
-  joinCommas: boolean;
+  commasToDheerga: boolean;
   tala: Tala | null;
   speed: number;
   songSpeed: number;
@@ -234,7 +234,7 @@ function parseUnsafe(input: string): NotationDoc {
     compact: false,
     spacing: 1,
     grouping: true,
-    joinCommas: false,
+    commasToDheerga: false,
     tala: null,
     speed: 1,
     songSpeed: 1,
@@ -300,7 +300,7 @@ function parseUnsafe(input: string): NotationDoc {
       compact: st.compact,
       spacing: st.spacing,
       grouping: st.grouping,
-      joinCommas: st.joinCommas,
+      commasToDheerga: st.commasToDheerga,
       perRow: st.perRow,
       speedMarks: st.speedMarks,
       phraseEnds: { ...st.phraseEnds },
@@ -631,14 +631,15 @@ function parseUnsafe(input: string): NotationDoc {
           }
           break;
         }
-        case 'joincommas': {
-          // two commas in a row are drawn as a ; (see joinCommas in layout.ts)
+        case 'commastodheerga':
+        case 'joincommas': { // its first name
+          // a swara and the commas after it are drawn the shorter way (see commasToDheerga in layout.ts)
           const v = value.trim().toLowerCase();
-          if (!/^(on|off|yes|no)$/.test(v)) warn(no, 'JoinCommas should be On or Off');
+          if (!/^(on|off|yes|no)$/.test(v)) warn(no, 'CommasToDheerga should be On or Off');
           else {
-            st.joinCommas = /^(on|yes)$/.test(v);
+            st.commasToDheerga = /^(on|yes)$/.test(v);
             const open = seg as Segment | null;
-            if (open && !open.events.length) open.joinCommas = st.joinCommas;
+            if (open && !open.events.length) open.commasToDheerga = st.commasToDheerga;
             else closeSeg();
           }
           break;

@@ -209,7 +209,7 @@ function joinStops(seg: Segment, bounds: number[]): number[] {
 const HELD = /^[.\-–—]?$/; // a lyric entry that only holds the syllable before it: a dot, a dash or nothing
 
 /**
- * JoinCommas: On. Two commas in a row are drawn as one ; and the dots or dashes under
+ * CommasToDheerga: On (first called JoinCommas). Two commas in a row are drawn as one ; and the dots or dashes under
  * them as one. It runs after splitAcrossBars, and nothing is joined across an anga's end,
  * so r | , stays r | , there. A comma with a syllable of its own,
  * after a phrase end or at another speed is left as it is.
@@ -218,7 +218,7 @@ const HELD = /^[.\-–—]?$/; // a lyric entry that only holds the syllable bef
  * commas after it are paired: s , is sA; s , , is sA ,; s , , , is sA ;; s , , , , is sA ; ,.
  * In English the swara stays short, and of an odd number the first comma stays: s , ;.
  */
-function joinCommas(seg: Segment, bounds: number[]): void {
+function commasToDheerga(seg: Segment, bounds: number[]): void {
   const stops = joinStops(seg, bounds);
   const comma = (ev?: NoteEvent) => !!ev && ev.kind === 'karvai' && ev.text === ',';
   /** Can the comma b be drawn as part of a, the note or comma before it? */
@@ -270,7 +270,7 @@ export function layoutSegment(seg: Segment): void {
   splitAcrossBars(seg);
 
   const bounds = rowBounds(seg);
-  if (seg.joinCommas) joinCommas(seg, bounds);
+  if (seg.commasToDheerga) commasToDheerga(seg, bounds);
   const showPhrase = seg.phraseEnds.style !== 'hide' || seg.phraseEnds.space > 0;
   const gapLayout = seg.layout === 'gitam' || seg.layout === 'varnam';
 

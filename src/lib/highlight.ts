@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: GPL-2.0-only
  */
 import { SWARA_RE } from '../engine';
-import { DIRECTIVES, type GroupId } from './directives';
+import { directiveNamed, DIRECTIVES, type GroupId } from './directives';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const span = (cls: string, s: string) => (s ? '<span class="hl-' + cls + '">' + esc(s) + '</span>' : '');
@@ -71,7 +71,7 @@ function line(text: string): string {
   const head = (cls: string) => esc(lead) + span(cls, name) + esc(gap) + span('colon', colon);
   if (key === 's' && colon) return head('s') + swaraValue(value);
   if (key === 'l' && colon) return head('l') + lyricValue(value);
-  const group = GROUP[key];
+  const group = GROUP[key] ?? directiveNamed(key)?.group;
   if (!group) return span('bad', text);
   if (SCALE.test(key)) return head('kw-' + group) + swaraValue(value);
   return head('kw-' + group) + plainValue(value);

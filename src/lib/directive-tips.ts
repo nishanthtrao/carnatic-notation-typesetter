@@ -3,7 +3,7 @@
  * on (or a finger taps) a directive's name in the editor.
  * SPDX-License-Identifier: GPL-2.0-only
  */
-import { DIRECTIVES } from './directives';
+import { directiveNamed } from './directives';
 
 const TIPS: Record<string, string> = {
   Title: 'Names the saved file and the print header. To print the song’s name on the page, use Heading.',
@@ -29,7 +29,7 @@ const TIPS: Record<string, string> = {
   Layout: 'The usual speed and spacing for the kind of song: krithi, varnam or gitam. Add ,compact or ,fullwidth.',
   Spacing: 'Room between the swaras from here on: Tight, Normal, Wide, or a percentage from 40 to 250.',
   Grouping: 'On leaves small gaps between the beats inside a bar (useful for capu talas, gitams and varnams); Off closes them.',
-  JoinCommas: 'On draws held swaras the shorter way: s , , , as sA ; (in English s , ;). Nothing is joined across an anga’s end. Your text is not changed.',
+  CommasToDheerga: 'On draws the commas after a swara as a dheerga and semicolons: s , , , as sA ; (in English s , ;). Nothing is joined across an anga’s end. Your text is not changed.',
   SongBreak: 'Ends the line, leaves a blank gap and starts the tala cycle again. Add a number for the size of the gap: SongBreak: 40 (pixels; usual 24) or SongBreak: 10mm. At the top, before anything is drawn, the size becomes the usual gap for the whole document.',
   LyricGap: 'Extra space between every swara line and its sahitya, for the whole document: LyricGap: 6 (pixels; 0 is usual, down to -8 for closer). Put it at the top with the other settings.',
   LineBreak: 'Starts a new line here; the tala keeps counting. In the middle of a cycle, the next line finishes it.',
@@ -41,8 +41,6 @@ const TIPS: Record<string, string> = {
   LabelPrefs: 'Sangati numbers (S: "1." …): size, colour, and Bold, Italic or Underline, each off unless written, e.g. LabelPrefs: 11,black,Bold',
   HeadingPrefs: 'Size and colour of headings from here on: HeadingPrefs: 14,maroon',
 };
-
-const BY_LOWER = new Map(DIRECTIVES.map((d) => [d.name.toLowerCase(), d.name]));
 
 export interface DirectiveTip {
   name: string;
@@ -56,7 +54,7 @@ export interface DirectiveTip {
 export function tipAt(line: string, col: number): DirectiveTip | null {
   const m = line.match(/^(\s*)([A-Za-z]+)\s*(:|$)/);
   if (!m) return null;
-  const name = BY_LOWER.get(m[2].toLowerCase());
+  const name = directiveNamed(m[2])?.name;
   if (!name || !TIPS[name]) return null;
   const from = m[1].length;
   const to = from + m[2].length;
