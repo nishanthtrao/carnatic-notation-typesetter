@@ -182,7 +182,7 @@ interface State {
   compact: boolean;
   spacing: number;
   grouping: boolean;
-  commasToDheerga: boolean;
+  standardizeNotation: boolean;
   tala: Tala | null;
   speed: number;
   songSpeed: number;
@@ -234,7 +234,7 @@ function parseUnsafe(input: string): NotationDoc {
     compact: false,
     spacing: 1,
     grouping: true,
-    commasToDheerga: false,
+    standardizeNotation: false,
     tala: null,
     speed: 1,
     songSpeed: 1,
@@ -300,7 +300,7 @@ function parseUnsafe(input: string): NotationDoc {
       compact: st.compact,
       spacing: st.spacing,
       grouping: st.grouping,
-      commasToDheerga: st.commasToDheerga,
+      standardizeNotation: st.standardizeNotation,
       perRow: st.perRow,
       speedMarks: st.speedMarks,
       phraseEnds: { ...st.phraseEnds },
@@ -631,15 +631,15 @@ function parseUnsafe(input: string): NotationDoc {
           }
           break;
         }
-        case 'commastodheerga':
+        case 'standardizenotation':
         case 'joincommas': { // its first name
-          // a swara and the commas after it are drawn the shorter way (see commasToDheerga in layout.ts)
+          // a swara and the commas after it are drawn the shorter way (see standardizeNotation in layout.ts)
           const v = value.trim().toLowerCase();
-          if (!/^(on|off|yes|no)$/.test(v)) warn(no, 'CommasToDheerga should be On or Off');
+          if (!/^(on|off|yes|no)$/.test(v)) warn(no, 'StandardizeNotation should be On or Off');
           else {
-            st.commasToDheerga = /^(on|yes)$/.test(v);
+            st.standardizeNotation = /^(on|yes)$/.test(v);
             const open = seg as Segment | null;
-            if (open && !open.events.length) open.commasToDheerga = st.commasToDheerga;
+            if (open && !open.events.length) open.standardizeNotation = st.standardizeNotation;
             else closeSeg();
           }
           break;

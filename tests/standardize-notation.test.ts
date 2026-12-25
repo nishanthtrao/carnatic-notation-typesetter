@@ -1,4 +1,4 @@
-// CommasToDheerga: On — two commas drawn as a ; — run with: npm test
+// StandardizeNotation: On — two commas drawn as a ; — run with: npm test
 import { describe, expect, test } from 'vitest';
 import { parse } from '../src/engine/parser';
 import { assistModeFor } from '../src/dialogs/AssistDialog';
@@ -7,16 +7,16 @@ import { complete, DIRECTIVES } from '../src/lib/directives';
 import { highlight } from '../src/lib/highlight';
 import type { StaffBlock } from '../src/engine/types';
 
-const ON = 'CommasToDheerga: On\n';
+const ON = 'StandardizeNotation: On\n';
 const staffs = (src: string) => parse(src).blocks.filter((b): b is StaffBlock => b.type === 'staff');
 const swaras = (src: string) => staffs(src).flatMap((b) => b.rows.map((r) => r.events.map((e) => (e.kind === 'swara' ? e.display : e.text)).join(' ')));
 const lyrics = (src: string, line = 0) => staffs(src).flatMap((b) => b.rows.map((r) => (r.lyricLines[line] || []).map((l) => l.text).join(' ')));
 const ADI = 'Tala: Adi\nDefaultSpeed: 1\nAvartanamsPerLine: 1\n';
 
-describe('CommasToDheerga', () => {
+describe('StandardizeNotation', () => {
   test('is off unless asked for', () => {
     expect(swaras(ADI + 'S: s r , , p d n s')).toEqual(['s r , , p d n s']);
-    expect(swaras(ADI + ON + 'CommasToDheerga: Off\nS: s r , , p d n s')).toEqual(['s r , , p d n s']);
+    expect(swaras(ADI + ON + 'StandardizeNotation: Off\nS: s r , , p d n s')).toEqual(['s r , , p d n s']);
   });
   test('two commas become a ; and the two dots or dashes under them one', () => {
     const s = 'S: s r , , p d n s\n';
@@ -75,7 +75,7 @@ describe('CommasToDheerga', () => {
       expect(line('Diacritics')).toEqual(['sa ; ri , g']);
       expect(line('English')).toEqual(['s , ; r ; g']);
       expect(swaras(ADI + ON + 'S: s , , , r , , g')).toEqual(['s , ; r ; g']); // no Language line is English
-      expect(swaras('Language: Kannada\n' + ADI + 'S: s , , , p d n s')).toEqual(['s , , , p d n s']); // nor without CommasToDheerga
+      expect(swaras('Language: Kannada\n' + ADI + 'S: s , , , p d n s')).toEqual(['s , , , p d n s']); // nor without StandardizeNotation
     });
     test('the lyrics keep one dot, under the ;', () => {
       expect(lyrics(KN + 'S: s , , , p d n s\nL: sa . . . ma ni pa ga')).toEqual(['ಸ . ಮ ನಿ ಪ ಗ']);
@@ -149,16 +149,16 @@ describe('CommasToDheerga', () => {
   });
   test('says what it takes, and completes', () => {
     expect(parse(ON + 'S: s').warnings).toEqual([]);
-    expect(parse('CommasToDheerga: maybe\nS: s').warnings[0].message).toBe('CommasToDheerga should be On or Off');
-    expect(complete('comma')).toEqual({ remove: 5, insert: 'CommasToDheerga: ' });
+    expect(parse('StandardizeNotation: maybe\nS: s').warnings[0].message).toBe('StandardizeNotation should be On or Off');
+    expect(complete('stand')).toEqual({ remove: 5, insert: 'StandardizeNotation: ' });
   });
   test('its old name, JoinCommas, still works everywhere', () => {
     const line = 'S: s , , , p d n s';
     expect(swaras('Language: Kannada\n' + ADI + 'JoinCommas: On\n' + line)).toEqual(['sa ; p d n s']);
     expect(parse('JoinCommas: On\nS: s').warnings).toEqual([]);
     expect(highlight('JoinCommas: On')).not.toContain('hl-bad');
-    expect(tipAt('JoinCommas: On', 2)?.name).toBe('CommasToDheerga');
-    expect(assistModeFor('JoinCommas: Off')).toEqual({ kind: 'form', name: 'CommasToDheerga', value: 'Off' });
+    expect(tipAt('JoinCommas: On', 2)?.name).toBe('StandardizeNotation');
+    expect(assistModeFor('JoinCommas: Off')).toEqual({ kind: 'form', name: 'StandardizeNotation', value: 'Off' });
     expect(DIRECTIVES.map((d) => d.name)).not.toContain('JoinCommas'); // but is not offered
   });
 });

@@ -161,8 +161,8 @@ export interface StaffBlock {
   spacing: number;
   /** Grouping: Off — no gap between the beats (capu talas) or aksharas (gitam, varnam) inside a bar */
   grouping: boolean;
-  /** CommasToDheerga: On — s , , , is drawn as sA ; unless an anga ends inside it */
-  commasToDheerga: boolean;
+  /** StandardizeNotation: On — s , , , is drawn as sA ; unless an anga ends inside it */
+  standardizeNotation: boolean;
   perRow: number | null;
   speedMarks: 'above' | 'below';
   phraseEnds: PhraseEnds;
