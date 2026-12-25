@@ -237,7 +237,7 @@ function DirectiveForm({ name, value, onClose, onApply }: { name: FormName; valu
     return (
       <SimpleForm title="Join commas" label="Commas after a swara" prefix="JoinCommas: " initial={/^(off|no)$/i.test(value.trim()) ? 'Off' : 'On'}
         options={[['On', 'On — drawn as long swaras and semicolons'], ['Off', 'Off — drawn as typed (default)']]}
-        hint="The first comma after a short swara makes it long, and the rest are joined in pairs: s , , becomes sA , and s , , , becomes sA ;. In English the swara stays short: s , ;. Nothing is joined across an anga’s end or a | you typed, and your text is not changed. Applies from the next swara line." onClose={onClose} onApply={onApply} footer={footer} />
+        hint="The first comma after a short swara makes it long, and the rest are joined in pairs: s , , becomes sA , and s , , , becomes sA ;. In English the swara stays short: s , ;. Nothing is joined across an anga’s end, and your text is not changed. Applies from the next swara line." onClose={onClose} onApply={onApply} footer={footer} />
     );
   }
   if (name === 'Spacing') {

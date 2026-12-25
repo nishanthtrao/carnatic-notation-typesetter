@@ -309,7 +309,6 @@ function parseUnsafe(input: string): NotationDoc {
       line: 0,
       events: [],
       markers: [],
-      typedBars: [],
       lineBreaks: [],
       labels: [],
       time: 0,
@@ -434,7 +433,6 @@ function parseUnsafe(input: string): NotationDoc {
         continue;
       }
       if (tok === '|' || tok === '||') {
-        s.typedBars.push(s.time);
         if (!s.tala || s.tala.manual === 2) s.markers.push({ t: s.time, kind: tok });
         continue;
       }

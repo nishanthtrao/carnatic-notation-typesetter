@@ -115,15 +115,12 @@ describe('JoinCommas', () => {
     expect(swaras(ADI + ON + 'S: s r ,- , p d n s')).toEqual(['s r , , p d n s']);
     expect(swaras(ADI + ON + 'S: s r ( , , p d ) n s')).toEqual(['s r ; p d n s']);
   });
-  test('not across a | as typed, even where the tala has no bar', () => {
-    for (const l of ['English', 'Diacritics', 'Kannada']) {
-      const H = 'Language: ' + l + '\nTala: Adi2Kalai\nDefaultSpeed: 1\n' + ON;
-      // a line of a ciTTEsvaram, with a | after every four matras
-      expect(swaras(H + "S: mA p d | n s' mA' | g' r' s' r' | , sA' n")).toEqual(["ma p d n s ma g r s r , sa n"]);
-      expect(swaras(H + 'S: s r g m | , , p d')[0]).toBe('s r g m ; p d');
-      expect(swaras(H + 'S: s r g , | , , p')[0]).toBe(l === 'English' ? 's r g , ; p' : 's r ga ; p');
-      expect(swaras(H + 'S: s r , , | , , p')[0]).toBe(l === 'English' ? 's r ; ; p' : 's ri , ; p');
-    }
+  test("only an anga's end stops it, not a | typed elsewhere", () => {
+    const H = 'Language: Kannada\nTala: Adi2Kalai\nDefaultSpeed: 1\nAvartanamsPerLine: 1\n' + ON;
+    // a line of a ciTTEsvaram, with a | after every four matras: the laghu holds sixteen
+    expect(swaras(H + "S: mA p d | n s' mA' | g' r' s' r' | , sA' n")).toEqual(['ma p d n s ma g r s ri sa n']);
+    expect(swaras(H + 'S: s r g m | p d n s | s n d p | m g r s | , , p')).toEqual(['s r g m p d n s s n d p m g r s ; p']);
+    expect(swaras(H + 'S: s r g m | p d n s | s n d p | m g r , | , , p')).toEqual(['s r g m p d n s s n d p m g ri ; p']);
   });
   test('English: s , , , is s , ; wherever it falls', () => {
     const at = (tala: string, line: string) => swaras('Tala: ' + tala + '\nDefaultSpeed: 1\nAvartanamsPerLine: 1\n' + ON + 'S: ' + line);

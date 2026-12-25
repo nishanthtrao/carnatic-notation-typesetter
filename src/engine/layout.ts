@@ -19,8 +19,6 @@ export const EPS = 1e-6;
 export interface Segment extends StaffBlock {
   events: NoteEvent[];
   markers: Marker[];
-  /** where | and || were typed, also in talas that place their own bars */
-  typedBars: number[];
   lineBreaks: number[];
   labels: { t: number; text: string }[];
   time: number;
@@ -188,12 +186,13 @@ export function splitAcrossBars(seg: Segment): void {
 }
 
 /**
- * Times a note or pause must not be joined across: every anga's end (drawn or not), every bar
- * as typed (also where the tala has none), line starts, labels, and the beats when their
- * marks are shown over the swaras, so each mark stays over its own note.
+ * Times a note or pause must not be joined across: every anga's end (drawn or not), line
+ * starts, labels, and the beats when their marks are shown over the swaras, so each mark stays
+ * over its own note. The tala decides: a | typed where it has no anga's end is for the reader
+ * of the text only, except in Tala: Manual, where the typed bars are the bars.
  */
 function joinStops(seg: Segment, bounds: number[]): number[] {
-  const out = [...bounds, ...seg.typedBars, ...seg.labels.map((l) => l.t)];
+  const out = [...bounds, ...seg.markers.map((mk) => mk.t), ...seg.labels.map((l) => l.t)];
   const tala = seg.tala;
   if (tala?.segments && tala.beats > 0) {
     for (let a = 0; a * tala.beats < seg.time - EPS; a++) {
@@ -211,8 +210,8 @@ const HELD = /^[.\-–—]?$/; // a lyric entry that only holds the syllable bef
 
 /**
  * JoinCommas: On. Two commas in a row are drawn as one ; and the dots or dashes under
- * them as one. It runs after splitAcrossBars, and nothing is joined across an anga's end
- * or a bar as typed: r | , stays r | ,. A comma with a syllable of its own,
+ * them as one. It runs after splitAcrossBars, and nothing is joined across an anga's end,
+ * so r | , stays r | , there. A comma with a syllable of its own,
  * after a phrase end or at another speed is left as it is.
  *
  * Except in English, the first comma after a short swara makes it dhirgha, and only the
