@@ -340,7 +340,12 @@
   font-family: var(--cm-latin);
 }
 /* ||: the second stroke close to the first, as in printed notation (the strokes' centres
-   about a quarter of the font size apart; a | is about 0.56em wide in the Latin font) */
+   about a quarter of the font size apart; a | is about 0.56em wide in the Latin font).
+   The same in the swara lines and in Text: and Heading: lines, whatever their font. */
+.cm-dbar {
+  font-family: var(--cm-latin);
+  white-space: nowrap;
+}
 .cm-dbar2 {
   margin-left: -0.29em;
 }

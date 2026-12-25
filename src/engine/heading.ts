@@ -22,6 +22,9 @@ export function esc(s: string): string {
   return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
 }
 
+/** ||, with its second stroke drawn close to the first, as in printed notation (see .cm-dbar). */
+export const DOUBLE_BAR = '<span class="cm-dbar">|<span class="cm-dbar2">|</span></span>';
+
 export const SAFE_COLOR = /^(#[0-9a-f]{3,8}|[a-z]+|rgba?\(\s*[\d.\s,%]+\))$/i;
 
 /** The sheet's text colours on a dark background (see notation.css). */
@@ -180,7 +183,7 @@ function inline(text: string, lang: LangSpec | null): string {
   const open: Record<string, boolean> = {};
   let html = '';
   for (const tk of tokens) {
-    if (tk.t === 'text') html += esc(lang ? transliterate(tk.v, lang) : tk.v);
+    if (tk.t === 'text') html += esc(lang ? transliterate(tk.v, lang) : tk.v).replace(/\|+/g, (bars) => (bars.length === 2 ? DOUBLE_BAR : bars));
     else if (tk.v === '[br]') html += '<br>';
     else if (tk.v.startsWith('[img:')) {
       const url = tk.v.slice(5, -1).trim();
