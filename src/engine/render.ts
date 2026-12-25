@@ -13,7 +13,7 @@
  * always fits the screen or the printed page.
  */
 import { parseFontStyle, styleFamilies } from './fonts';
-import { DARK_INK, DARK_LYRIC, esc, forDark } from './heading';
+import { DARK_INK, DARK_LYRIC, DOUBLE_BAR, esc, forDark } from './heading';
 import type { HeadingBlock, Lang, LangSpec, MetaAlign, MetaBlock, MetaItem, MetaKind, MetaLayout, NotationDoc, NoteEvent, Row, StaffBlock } from './types';
 
 const EPS = 1e-6;
@@ -88,8 +88,7 @@ const GAMAKA_SVG: Record<string, string> = {
 };
 
 const num = (v: number) => (Math.round(v * 1000) / 1000).toString();
-/** A bar as text: a double bar has its second stroke drawn close to the first, as in printed notation. */
-const barText = (kind: string) => (kind === '||' ? '|<span class="cm-dbar2">|</span>' : esc(kind));
+const barText = (kind: string) => (kind === '||' ? DOUBLE_BAR : esc(kind));
 
 /** The seven swaras as printed in a language, e.g. for font previews. */
 export function swaraSample(lang: Lang): string {
