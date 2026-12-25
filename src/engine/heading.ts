@@ -30,6 +30,9 @@ export const SAFE_COLOR = /^(#[0-9a-f]{3,8}|[a-z]+|rgba?\(\s*[\d.\s,%]+\))$/i;
 /** The sheet's text colours on a dark background (see notation.css). */
 export const DARK_INK = '#f2f2f7';
 export const DARK_LYRIC = '#cfcfd4';
+/** The usual colours of the lyrics and sangati numbers on paper (see notation.css). */
+export const LYRIC_COLOR = '#23408e';
+export const LABEL_COLOR = '#7a1f1f';
 
 // Named colours too dark to read on a dark sheet (the rest are left alone).
 const DARK_NAMED: Record<string, string> = {
